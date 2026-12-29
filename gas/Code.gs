@@ -199,6 +199,32 @@ function shopSlotError(data) {
   }
   return null;
 }
+
+// Free pickup/delivery area confirmed by shop staff. BGC is free city-wide.
+// Any other city, or a barangay outside these lists, must use Lalamove.
+const FREE_AREA_BARANGAYS = {
+  Taguig: ["West Rembo", "East Rembo", "Cembo", "South Cembo", "Pitogo", "Pembo", "Comembo", "Rizal", "Fort Bonifacio", "Post Proper Northside", "Post Proper Southside"],
+  Makati: ["Guadalupe Nuevo", "Guadalupe Viejo", "Pinagkaisahan", "Poblacion", "Bel-Air", "Urdaneta", "Forbes Park", "Dasmariñas", "Dasmarinas"],
+  Mandaluyong: ["Barangka Ilaya", "Barangka Itaas", "Barangka Drive", "Malamig", "Buayang Bato", "Highway Hills"],
+  Pasig: ["Kapitolyo", "Pineda", "Bagong Ilog", "Buting", "Sumilang", "Santa Rosa", "Oranbo"],
+  Pateros: ["Aguho", "Poblacion", "San Pedro", "Martires del 96", "Santo Rosario-Kanluran", "Santo Rosario-Silangan", "Tabacalera", "Magtanggol"],
+};
+function isFreeArea(city, barangay) {
+  const c = String(city || "");
+  if (c === "BGC") return true;
+  const list = FREE_AREA_BARANGAYS[c];
+  if (!list) return false;
+  return list.indexOf(String(barangay || "")) !== -1;
+}
+function areaLalamoveError(data) {
+  if (isFreeArea(data.city, data.barangay)) return null;
+  const pickup = String(data.pickup || "");
+  const delivery = String(data.delivery || "");
+  if (pickup.indexOf("Via Lalamove") !== 0 || delivery.indexOf("Via Lalamove") !== 0) {
+    return "Addresses outside the free pickup and delivery area must use Lalamove at the actual rate.";
+  }
+  return null;
+}
 // Separation options that add a machine load. Mixed washes everything
 // together so it adds none; Per Bag adds one per EXTRA bag (N bags = N
 // loads = N-1 extra). Mirrors SEPARATION in index.html.
@@ -337,6 +363,8 @@ function doPost(e) {
   if (windowErr) return jsonOut({ ok: false, error: windowErr, reload: true });
   const slotErr = shopSlotError(data);
   if (slotErr) return jsonOut({ ok: false, error: slotErr, reload: true });
+  const areaErr = areaLalamoveError(data);
+  if (areaErr) return jsonOut({ ok: false, error: areaErr, reload: true });
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(SHEET_NAME);

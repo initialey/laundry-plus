@@ -24,17 +24,22 @@
 ### §2.1 City / Barangay 選択ロジック
 
 - **City ドロップダウン**(選択肢、この順で表示): Taguig / BGC (Bonifacio Global City) / Makati /
-  Mandaluyong / Pasig / Other
-- **Taguig / BGC / Makati**: Barangay不要、そのままフォームの続きに進める
-- **Mandaluyong**: Barangayドロップダウン(必須)が表示される。選択肢: Barangka Ilaya / Barangka Itaas /
+  Mandaluyong / Pasig / Pateros / Other
+- **BGC**: 全域が無料集配。Barangay不要
+- **Taguig**: Barangay必須。無料: West Rembo / East Rembo / Cembo / South Cembo / Pitogo / Pembo /
+  Comembo / Rizal / Fort Bonifacio / Post Proper Northside / Post Proper Southside
+- **Makati**: Barangay必須。無料: Guadalupe Nuevo / Guadalupe Viejo / Pinagkaisahan / Poblacion /
+  Bel-Air / Urdaneta / Forbes Park / Dasmariñas
+- **Mandaluyong**: Barangay必須。無料リストは従来どおり: Barangka Ilaya / Barangka Itaas /
   Barangka Drive / Malamig / Buayang Bato / Highway Hills
-- **Pasig**: Barangayドロップダウン(必須)が表示される。選択肢: Kapitolyo / Pineda / Bagong Ilog /
+- **Pasig**: Barangay必須。無料リストは従来どおり: Kapitolyo / Pineda / Bagong Ilog /
   Buting / Sumilang / Santa Rosa / Oranbo
-- **Other**: フォームの続き(Loads以降、T&C、送信ボタンまで)を丸ごと非表示 + `disabled` にし
-  (`disabled`属性を付与するため、隠れた必須項目が誤送信されることもない)、以下を表示:
-  - "We may be able to service your area! Please contact us via chat so we can check availability."
-  - (TL併記)"Maaari kaming makapagbigay ng serbisyo sa inyong lugar! ..."
-  - 「Chat with us on Facebook」ボタン → `SHOP_FB_PAGE_URL`(`index.html`内の定数、要デプロイ前設定)
+- **Pateros**: Barangay必須。無料: Aguho / Poblacion / San Pedro / Martires del 96 /
+  Santo Rosario-Kanluran / Santo Rosario-Silangan / Tabacalera / Magtanggol
+- 各 Barangay ドロップダウンに **Other barangay (outside free area)** を置く
+- **Other** 市、または無料リスト外の Barangay: フォームは継続利用可。Laundry+ の無料集配は選べず、
+  集配は Lalamove（実費）。案内文: "This address is outside the free pickup and delivery area.
+  Pickup and delivery will be via Lalamove at the actual rate."
 - Barangayフィールドはフェードイン表示(`max-height`+`opacity`トランジション)
 - UI順序: Address → City → Barangay(条件付き)→ Facebook Profile URL(全幅)→ Best Way to Contact You
 

@@ -32,10 +32,10 @@
   - **スロット上限は各枠最大5件**(`gas/Code.gs` の `SLOT_CAP`)。admin.html の Rider Management で日付×スロット単位のライダー数は引き続き記録できるが、上限計算には使わない。満枠・ブロック済みスロットは FULL 表示で選択不可
   - Lalamove は2択: **Laundry+ books it**(顧客が料金負担、スロットに従う) / **I'll book it myself**(5AM–11PMの任意時刻)。顧客手配の Telegram 文言は従来どおり `Via Lalamove (customer-arranged)`
 - **連絡先**: Facebook Profile URL(**任意**・`https://www.facebook.com/yourname` 形式。空欄でOK、入力する場合のみURL形式を検証)と希望連絡手段(SMS / Messenger)
-- **City ドロップダウン**: Taguig / BGC (Bonifacio Global City) / Makati / Mandaluyong / Pasig / Other から選択(必須)
-  - Mandaluyong・Pasig を選ぶと **Barangay ドロップダウン**が続けて表示される(必須、各市固有の選択肢)
-  - Taguig / BGC / Makati は Barangay 不要でそのまま次に進める
-  - **Other** を選ぶとフォームの続きが丸ごと無効化され、「対応可能かもしれないので直接ご相談ください」の案内(EN+TL)と Facebook Messenger への誘導ボタンを表示(サービスエリア外を自動アサインしないためのガード)
+- **City ドロップダウン**: Taguig / BGC (Bonifacio Global City) / Makati / Mandaluyong / Pasig / Pateros / Other から選択(必須)
+  - BGC は全域が無料集配。Barangay 不要
+  - Taguig / Makati / Mandaluyong / Pasig / Pateros は無料対象 Barangay のドロップダウンが必須
+  - リスト外の Barangay、または **Other** は無料エリア外。フォームは使え、集配は **Lalamove（実費）**
   - City + Barangay は住所欄とセットで自動アサインのジオコーディングAPIに渡される(精度向上のため)
 - 送信するとクレーム番号(`LP-YYYYMMDD-HHMMSS`)を発行して完了画面を表示
 - **洗濯物の写真アップロード(任意)**: 完了画面に写真アップロード欄を表示(EN/TL併記)。マンションのピックアップエリアに置いていく場合にライダーが識別しやすくするためのもの。JPG/PNG/HEIC・最大3枚・1枚10MBまで。Google Drive の `Laundry Plus Orders / YYYY-MM / [注文ID]_[顧客名]` に保存し、Ordersシートの `Photo URL` 列に記録(複数枚はカンマ区切り)。担当ライダーのTelegramにもリンクを追加送信。**アップロードに失敗しても注文自体は成立している**旨を画面に明示
@@ -85,7 +85,7 @@ python3 -m http.server 8787
 - `ADDONS` — アドオン(`per: "load"` はロード数×fee、`per: "order"` は1回限りの固定額)
 - `SEPARATION` — 洗い分けの選択肢
 - `PD_SLOTS` — 集配スロット(毎日 Slot 1–5)。上限は `gas/Code.gs` の `SLOT_CAP`(=5)
-- `CITY_BARANGAYS` — Barangayドロップダウンが必要な市とその選択肢(現在 Mandaluyong / Pasig)
+- `CITY_BARANGAYS` — 無料集配 Barangay（Taguig / Makati / Mandaluyong / Pasig / Pateros）。BGC は全域無料
 - `SHOP_FB_PAGE_URL` — **要設定**。City=Other選択時の「Chat with us on Facebook」ボタンの遷移先。
   デプロイ前に自店のFacebookページURLに書き換えること(初期値はプレースホルダーのまま)
 

@@ -228,7 +228,7 @@ form { margin-top: 30px; display: flex; flex-direction: column; gap: 18px; }
   overflow: hidden;
   transition: max-height .3s ease, opacity .3s ease;
 }
-.barangay-field.show { max-height: 120px; opacity: 1; }
+.barangay-field.show { max-height: 160px; opacity: 1; }
 .othernotice {
   text-align: center;
   font-weight: 600;
@@ -834,6 +834,7 @@ footer .fsub { font-size: 10px; letter-spacing: .08em; opacity: .85; }
             <option value="Makati">Makati</option>
             <option value="Mandaluyong">Mandaluyong</option>
             <option value="Pasig">Pasig</option>
+            <option value="Pateros">Pateros</option>
             <option value="Other">Other</option>
           </select>
         </div>
@@ -858,9 +859,8 @@ footer .fsub { font-size: 10px; letter-spacing: .08em; opacity: .85; }
     </section>
 
     <div class="card othernotice" id="otherCityNotice" style="display:none">
-      <p>We may be able to service your area! Please contact us via chat so we can check availability.<br>
-      <span lang="tl">Maaari kaming makapagbigay ng serbisyo sa inyong lugar! Mangyaring makipag-ugnayan sa amin sa pamamagitan ng chat para masuri ang availability.</span></p>
-      <a class="fbchatbtn" id="fbChatLink" href="#" target="_blank" rel="noopener">Chat with us on Facebook</a>
+      <p>This address is outside the free pickup and delivery area. Pickup and delivery will be via Lalamove at the actual rate.<br>
+      <span lang="tl">Ang address na ito ay labas sa libreng pickup at delivery area. Ang pickup at delivery ay sa pamamagitan ng Lalamove sa aktwal na bayad.</span></p>
     </div>
 
     <div id="restOfForm">
@@ -1043,28 +1043,50 @@ footer .fsub { font-size: 10px; letter-spacing: .08em; opacity: .85; }
 // ===== City → Barangay logic + service-area gating =====
 const SHOP_FB_PAGE_URL = "https://m.me/laundryplusph";
 const CITY_BARANGAYS = {
+  Taguig: ["West Rembo", "East Rembo", "Cembo", "South Cembo", "Pitogo", "Pembo", "Comembo", "Rizal", "Fort Bonifacio", "Post Proper Northside", "Post Proper Southside"],
+  Makati: ["Guadalupe Nuevo", "Guadalupe Viejo", "Pinagkaisahan", "Poblacion", "Bel-Air", "Urdaneta", "Forbes Park", "Dasmariñas"],
   Mandaluyong: ["Barangka Ilaya", "Barangka Itaas", "Barangka Drive", "Malamig", "Buayang Bato", "Highway Hills"],
   Pasig: ["Kapitolyo", "Pineda", "Bagong Ilog", "Buting", "Sumilang", "Santa Rosa", "Oranbo"],
+  Pateros: ["Aguho", "Poblacion", "San Pedro", "Martires del 96", "Santo Rosario-Kanluran", "Santo Rosario-Silangan", "Tabacalera", "Magtanggol"],
 };
+const OTHER_BARANGAY = "Other";
+const WHOLE_CITY_FREE = ["BGC"];
 const cityInput = document.getElementById("city");
 const barangayField = document.getElementById("barangayField");
 const barangayInput = document.getElementById("barangay");
 const otherCityNotice = document.getElementById("otherCityNotice");
 const restOfForm = document.getElementById("restOfForm");
-document.getElementById("fbChatLink").href = SHOP_FB_PAGE_URL;
 
-// "Other" city: the rest of the form is unusable until they contact us —
-// disabling (not just hiding) every control also excludes them from
-// constraint validation and from FormData, so there's no way to submit
-// a hidden required field by accident.
-function setRestOfFormEnabled(enabled) {
-  otherCityNotice.style.display = enabled ? "none" : "";
-  restOfForm.style.display = enabled ? "" : "none";
-  restOfForm.querySelectorAll("input, select, textarea, button").forEach(el => { el.disabled = !enabled; });
-  if (enabled) {
-    // restore the T&C-gated disabled state rather than force-enabling it
-    document.getElementById("submitBtn").disabled = !document.getElementById("tncAgree").checked;
-  }
+let pdUiReady = false;
+let forcedOutOfAreaLalamove = false;
+
+function isFreeArea() {
+  const city = cityInput.value;
+  if (!city) return true;
+  if (WHOLE_CITY_FREE.indexOf(city) !== -1) return true;
+  const barangays = CITY_BARANGAYS[city];
+  if (!barangays) return false;
+  if (!barangayInput.value) return true;
+  return barangays.indexOf(barangayInput.value) !== -1;
+}
+
+function applyAreaRules() {
+  const outOfArea = cityInput.value && !isFreeArea();
+  otherCityNotice.style.display = outOfArea ? "" : "none";
+  ["pickupMethod", "deliveryMethod"].forEach(name => {
+    const shop = document.querySelector(`input[name=${name}][value=shop]`);
+    const lalaShop = document.querySelector(`input[name=${name}][value=lala_shop]`);
+    if (!shop || !lalaShop) return;
+    shop.disabled = !!outOfArea;
+    shop.closest("label").style.opacity = outOfArea ? ".45" : "";
+    if (outOfArea && shop.checked) lalaShop.checked = true;
+    if (!outOfArea && forcedOutOfAreaLalamove) shop.checked = true;
+  });
+  forcedOutOfAreaLalamove = !!outOfArea;
+  if (!pdUiReady) return;
+  syncMethodFields();
+  refreshPickupDates();
+  refreshDeliveryDates();
 }
 
 function updateCityLogic() {
@@ -1072,7 +1094,8 @@ function updateCityLogic() {
   const barangays = CITY_BARANGAYS[city];
   if (barangays) {
     barangayInput.innerHTML = `<option value="" selected disabled>Select your barangay</option>` +
-      barangays.map(b => `<option value="${b}">${b}</option>`).join("");
+      barangays.map(b => `<option value="${b}">${b}</option>`).join("") +
+      `<option value="${OTHER_BARANGAY}">Other barangay (outside free area)</option>`;
     barangayField.classList.add("show");
     barangayInput.required = true;
   } else {
@@ -1081,9 +1104,10 @@ function updateCityLogic() {
     barangayInput.value = "";
     barangayInput.setCustomValidity("");
   }
-  setRestOfFormEnabled(city !== "Other");
+  applyAreaRules();
 }
 cityInput.addEventListener("change", updateCityLogic);
+barangayInput.addEventListener("change", applyAreaRules);
 barangayInput.dataset.err = "Please select your barangay.";
 barangayInput.addEventListener("invalid", () => barangayInput.setCustomValidity(barangayInput.dataset.err));
 barangayInput.addEventListener("input", () => barangayInput.setCustomValidity(""));
@@ -1640,6 +1664,8 @@ document.getElementById("deliveryMethod").addEventListener("change", () => {
 syncMethodFields();
 refreshPickupDates();
 refreshDeliveryDates();
+pdUiReady = true;
+applyAreaRules();
 
 // ===== Submit (static mock: swap in GAS endpoint later) =====
 const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbwngDiaWySIxwaZ6Uktgwg10rAWscajSLIpUFVG-7tHdHz8yYHhGArudp8ZXDs9U49q/exec";
@@ -1735,6 +1761,10 @@ document.getElementById("orderForm").addEventListener("submit", async e => {
   }
   if (deliveryMethod === "lala_self" && !inHours(deliverySelfTime.value)) {
     alert("Please choose a Lalamove delivery time between 5:00 AM and 11:00 PM.");
+    return;
+  }
+  if (!isFreeArea() && (pickupMethod === "shop" || deliveryMethod === "shop")) {
+    alert("This address is outside the free pickup and delivery area. Please use Lalamove at the actual rate.");
     return;
   }
 
