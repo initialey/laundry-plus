@@ -259,7 +259,7 @@ label.lbl {
   margin-bottom: 5px;
 }
 label.lbl .req { color: var(--pink); margin-left: 3px; }
-input[type=text], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea {
+input[type=text], input[type=tel], input[type=number], input[type=date], input[type=time], input[type=url], select, textarea {
   width: 100%;
   font-family: var(--body);
   font-weight: 700;
@@ -868,7 +868,7 @@ footer .fsub { font-size: 10px; letter-spacing: .08em; opacity: .85; }
       <h2><span class="step">2</span>Your Loads</h2>
       <div class="loads" id="loads"></div>
       <button type="button" class="add-load" id="addLoad">+ Add another load</button>
-      <p class="hint">Pick a service, then enter the weight (kg) or number of pieces (pc). Wash + Dry + Press is ready in 48–72 hrs.</p>
+      <p class="hint">Pick a service, then enter the weight (kg) or number of pieces (pc). Wash + Dry + Press is ready in 48–72 hrs. Wash Only / Dry Only: ₱150 per load up to 7kg; from 7kg to 9kg add ₱30 per started kg (8.9kg = ₱210, one load); above 9kg is an additional load (9.5kg = ₱300, two loads). Hanger w/ Dust Bag is ₱25.</p>
       <p class="hint"><b>₱240 per load (up to 7kg)</b> · <b>+₱45 per additional kg</b> — whichever is cheaper: extra kilos are never charged above the price of the next full load.</p>
     </section>
 
@@ -895,31 +895,72 @@ footer .fsub { font-size: 10px; letter-spacing: .08em; opacity: .85; }
     <section class="card">
       <h2><span class="step">6</span>Need It Faster?</h2>
       <div class="speeds" id="speeds"></div>
-      <p class="hint">Rush &amp; Super Rush deliver the same day. The available delivery slots depend on your pickup time (see the schedule below). Late pickups with no same-day slot are delivered via Lalamove.</p>
+      <p class="hint">Rush &amp; Super Rush deliver the same day. The available delivery slots depend on your pickup time (see the schedule below). Speed fees are charged per load, including extra loads from separating laundry. Late pickups with no same-day slot can use Lalamove.</p>
     </section>
 
     <section class="card">
       <h2><span class="step">7</span>Pickup &amp; Delivery Schedule</h2>
-      <div class="row">
+      <p class="hint" id="saturdayNote">Saturday pickup and delivery is for partners only. For Saturday, book via Lalamove, or choose Sunday onward.</p>
+      <p class="lbl" style="margin-top:10px">Pickup method</p>
+      <div class="speeds" id="pickupMethod">
+        <label class="speed">
+          <input type="radio" name="pickupMethod" value="shop" checked>
+          <span><span class="nm">Laundry+ pickup<small>Uses the slot schedule below</small></span></span>
+        </label>
+        <label class="speed">
+          <input type="radio" name="pickupMethod" value="lala_shop">
+          <span><span class="nm">Lalamove - Laundry+ books it<small>Customer pays the fee, follows the slot schedule</small></span></span>
+        </label>
+        <label class="speed">
+          <input type="radio" name="pickupMethod" value="lala_self">
+          <span><span class="nm">Lalamove - I'll book it myself<small>Any time 5AM–11PM</small></span></span>
+        </label>
+      </div>
+      <div class="row" style="margin-top:12px">
         <div class="field">
           <label class="lbl" for="pickupDate">Preferred Pickup Date<span class="req">*</span></label>
           <select id="pickupDate" name="pickupDate" required data-err="Please choose your pickup date."></select>
         </div>
-        <div class="field">
+        <div class="field" id="pickupTimeField">
           <label class="lbl" for="pickupTime">Pickup Time<span class="req">*</span></label>
           <select id="pickupTime" name="pickupTime" required data-err="Please choose a pickup time slot."></select>
         </div>
+        <div class="field" id="pickupSelfTimeField" style="display:none">
+          <label class="lbl" for="pickupSelfTime">Pickup Time (5AM–11PM)<span class="req">*</span></label>
+          <input type="time" id="pickupSelfTime" name="pickupSelfTime" min="05:00" max="23:00" step="1800" data-err="Please choose a pickup time between 5:00 AM and 11:00 PM.">
+        </div>
+      </div>
+      <p class="lbl" style="margin-top:14px">Delivery method</p>
+      <div class="speeds" id="deliveryMethod">
+        <label class="speed">
+          <input type="radio" name="deliveryMethod" value="shop" checked>
+          <span><span class="nm">Laundry+ delivery<small>Uses the slot schedule below</small></span></span>
+        </label>
+        <label class="speed">
+          <input type="radio" name="deliveryMethod" value="lala_shop">
+          <span><span class="nm">Lalamove - Laundry+ books it<small>Customer pays the fee, follows the slot schedule</small></span></span>
+        </label>
+        <label class="speed">
+          <input type="radio" name="deliveryMethod" value="lala_self">
+          <span><span class="nm">Lalamove - I'll book it myself<small>Any time 5AM–11PM</small></span></span>
+        </label>
+      </div>
+      <div class="row" style="margin-top:12px">
         <div class="field">
           <label class="lbl" for="deliveryDate">Preferred Delivery Date<span class="req">*</span></label>
           <select id="deliveryDate" name="deliveryDate" required data-err="Please choose your delivery date."></select>
         </div>
-        <div class="field">
+        <div class="field" id="deliveryTimeField">
           <label class="lbl" for="deliveryTime">Delivery Time<span class="req">*</span></label>
           <select id="deliveryTime" name="deliveryTime" required data-err="Please choose a delivery time slot."></select>
         </div>
+        <div class="field" id="deliverySelfTimeField" style="display:none">
+          <label class="lbl" for="deliverySelfTime">Delivery Time (5AM–11PM)<span class="req">*</span></label>
+          <input type="time" id="deliverySelfTime" name="deliverySelfTime" min="05:00" max="23:00" step="1800" data-err="Please choose a delivery time between 5:00 AM and 11:00 PM.">
+        </div>
       </div>
-      <p class="hint">Time slots — Weekdays: 8:00 AM to 9:00 PM (last slot 8:30–9:00 PM). Weekends: 9:00 AM to 7:00 PM (last slot 6:30–7:00 PM). Full slots show as FULL<br>Standard is ready 2 days after pickup; 24 Hours the next day. Rush &amp; Super Rush can deliver the same day (choose the pickup date) or a later date; same-day delivery uses limited slots and may switch to Lalamove.</p>
-      <p class="hint" id="lalamoveNote" style="display:none">🛵 No same-day delivery slot is available for this pickup time. Delivery will be <b>via Lalamove — the customer arranges and pays separately.</b></p>
+      <p class="hint">Time slots — Slot 1 9:00–10:30 AM · Slot 2 11:00 AM–12:30 PM · Slot 3 1:00–2:30 PM · Slot 4 3:00–4:30 PM · Slot 5 5:00–6:30 PM. Max 5 bookings per slot. Full slots show as FULL.<br>Standard is ready 2 days after pickup; 24 Hours the next day. Rush &amp; Super Rush can deliver the same day (choose the pickup date) or a later date; same-day delivery uses limited slots and may switch to Lalamove.<br>Lalamove - Laundry+ books it: we book Lalamove for you, you pay the fee, and pickup/delivery follows the slot schedule. Lalamove - I'll book it myself: any time within business hours 5:00 AM–11:00 PM.</p>
+      <p class="hint" id="lalamoveNote" style="display:none">🛵 No same-day delivery slot is available for this pickup time. Please choose a Lalamove delivery option below.</p>
     </section>
 
     <section class="card">
@@ -996,7 +1037,7 @@ footer .fsub { font-size: 10px; letter-spacing: .08em; opacity: .85; }
 </div>
 
 <footer><span class="nowrap">LAUNDRY+ ・ OPEN DAILY 5AM–11PM</span><br>
-<span class="fsub">PICKUP &amp; DELIVERY — <span class="nowrap">WEEKDAYS 8AM–9PM</span> ・ <span class="nowrap">WEEKENDS 9AM–7PM</span></span></footer>
+<span class="fsub">PICKUP &amp; DELIVERY — <span class="nowrap">SLOTS 9:00 AM–6:30 PM</span> ・ <span class="nowrap">MAX 5 PER SLOT</span></span></footer>
 
 <script>
 // ===== City → Barangay logic + service-area gating =====
@@ -1054,8 +1095,8 @@ const LOAD_TYPES = [
   { group: "Wash + Dry + Fold",  id: "assorted",    label: "Assorted Clothes",                  model: "load", base: 240, includedKg: 7, extraPerKg: 45, loadCapKg: 9, unit: "kg", step: 0.5, max: 36, def: 7, tag: "₱240 per load (up to 7kg) · +₱45/kg" },
   { group: "Wash + Dry + Fold",  id: "blankets",    label: "Blankets / Jeans / Towels",         model: "load", base: 240, loadKg: 5, unit: "kg", step: 0.5, max: 20, def: 5, tag: "₱240 max 5kg/load" },
   { group: "Wash + Dry + Press", id: "wdpress",     label: "Wash + Dry + Press",                model: "rate", rate: 210, unit: "kg", step: 0.5, max: 20, def: 3, tag: "₱210/kg · 48–72 hrs" },
-  { group: "Single Services",    id: "washonly",    label: "Wash Only",                         model: "load", base: 150, includedKg: 7, extraPerKg: 30, loadCapKg: 9, unit: "kg", step: 0.5, max: 36, def: 7, tag: "₱150 per load (up to 7kg) · +₱30/kg" },
-  { group: "Single Services",    id: "dryonly",     label: "Dry Only",                          model: "load", base: 150, includedKg: 7, extraPerKg: 30, loadCapKg: 9, unit: "kg", step: 0.5, max: 36, def: 7, tag: "₱150 per load (up to 7kg) · +₱30/kg" },
+  { group: "Single Services",    id: "washonly",    label: "Wash Only",                         model: "load", base: 150, includedKg: 7, extraPerKg: 30, extraUntilKg: 9, loadCapKg: 9, unit: "kg", step: 0.1, max: 36, def: 7, tag: "₱150 per load (up to 7kg) · 7–9kg +₱30/started kg · over 9kg extra load" },
+  { group: "Single Services",    id: "dryonly",     label: "Dry Only",                          model: "load", base: 150, includedKg: 7, extraPerKg: 30, extraUntilKg: 9, loadCapKg: 9, unit: "kg", step: 0.1, max: 36, def: 7, tag: "₱150 per load (up to 7kg) · 7–9kg +₱30/started kg · over 9kg extra load" },
   { group: "Single Services",    id: "foldonly",    label: "Fold Only",                         model: "load", base: 80,  includedKg: 7, extraPerKg: 15, loadCapKg: 9, unit: "kg", step: 0.5, max: 36, def: 7, tag: "₱80 per load (up to 7kg) · +₱15/kg" },
   { group: "Press Only",         id: "presskg",     label: "Press Only (per kg)",               model: "rate", rate: 155, unit: "kg", step: 0.5, max: 20, def: 1, tag: "₱155/kg, no min" },
   { group: "Press Only",         id: "tops",        label: "Tops (Shirt, Polo, Long Sleeves)",  model: "rate", rate: 40,  unit: "pc", step: 1, max: 50, def: 1, tag: "₱40/pc" },
@@ -1063,7 +1104,7 @@ const LOAD_TYPES = [
   { group: "Press Only",         id: "simpledress", label: "Simple Dress",                      model: "rate", rate: 80,  unit: "pc", step: 1, max: 50, def: 1, tag: "₱80/pc" },
   { group: "Press Only",         id: "longdress",   label: "Long Dress",                        model: "rate", rate: 105, unit: "pc", step: 1, max: 50, def: 1, tag: "₱105/pc" },
   { group: "Press Only",         id: "jacket",      label: "Jacket",                            model: "rate", rate: 105, unit: "pc", step: 1, max: 50, def: 1, tag: "₱105/pc" },
-  { group: "Press Only",         id: "hanger",      label: "Hanger w/ Dust Bag",                model: "rate", rate: 20,  unit: "pc", step: 1, max: 50, def: 1, tag: "₱20/pc" },
+  { group: "Press Only",         id: "hanger",      label: "Hanger w/ Dust Bag",                model: "rate", rate: 25,  unit: "pc", step: 1, max: 50, def: 1, tag: "₱25/pc" },
 ];
 const BANGO = [
   { id: "none",   label: "None",   flowers: 0, note: "No scent" },
@@ -1237,6 +1278,15 @@ function loadPrice(t, qty) {
   if (t.model === "rate") return t.unit === "kg" ? t.rate * Math.ceil(qty) : Math.round(t.rate * qty);
   // every started block of loadKg counts as another full load (e.g. towels: 6kg = 2 loads)
   if (t.loadKg) return t.base * Math.ceil(qty / t.loadKg);
+  // Wash Only / Dry Only: ₱150 up to 7kg; 7–9kg +₱30 per started kg;
+  // above 9kg becomes another load at ₱150 (9.5kg = 2 loads = ₱300).
+  if (t.extraUntilKg) {
+    if (qty > t.extraUntilKg) {
+      return t.base * Math.max(1, Math.ceil(qty / t.loadCapKg - 1e-9));
+    }
+    if (qty <= t.includedKg) return t.base;
+    return t.base + Math.ceil(qty - t.includedKg - 1e-9) * t.extraPerKg;
+  }
   if (t.extraPerKg) {
     const baseLoads = Math.floor(qty / t.includedKg);
     // 1e-9 absorbs float dust so an exact multiple (14 / 7) doesn't bill 1 excess kg
@@ -1270,16 +1320,17 @@ function computeTotals() {
   // "per load" = per machine load: a 14kg assorted row is 2 loads (12kg blocks)
   const totalUnits = loads.reduce((s, l) => s + l.units, 0);
   const subLoads = loads.reduce((s, l) => s + l.amount, 0);
-  const subSpeed = fee * totalUnits;
+  // each separation adds a whole extra load at the order's load rate.
+  // Speed upgrades are charged per load, including those extra separation
+  // loads. Add-on per-load fees stay based on the weight brought in.
+  const sepLoads = separationExtraLoads();
+  const billedLoads = totalUnits + sepLoads;
+  const subSpeed = fee * billedLoads;
   const subAddons = [...document.querySelectorAll("input[name=addon]:checked")]
     .reduce((s, el) => {
       const a = ADDONS.find(x => x.id === el.value);
       return s + (a.per === "load" ? a.fee * totalUnits : a.fee);
     }, 0);
-  // each separation adds a whole extra load at the order's load rate. It is
-  // deliberately NOT added to totalUnits: speed and add-on per-load fees
-  // stay based on the weight the customer actually brought in.
-  const sepLoads = separationExtraLoads();
   const subSeparation = sepLoads * separationLoadRate(loads);
   const gross = subLoads + subSpeed + subAddons + subSeparation;
   // applied promo (validated by GAS) → discount; never below ₱0
@@ -1326,30 +1377,22 @@ const pad = n => String(n).padStart(2, "0");
 const rcpt = `LP-${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 
 // ===== Pickup & delivery time slots =====
-// Weekdays run 8AM–9PM (last slot 8:30–9:00 PM); weekends run 9AM–7PM only
-// (last slot 6:30–7:00 PM). Each window's capacity is the number of riders
-// that day (managed in admin.html) — the form reads it from the `cap` in
-// ?action=slots; full slots come back disabled.
-const WEEKDAY_SLOTS = [
-  { v: "08:00", label: "8:00–9:00 AM" },
-  { v: "09:00", label: "9:00–10:30 AM" },
-  { v: "11:00", label: "11:00–12:30 PM" },
-  { v: "13:00", label: "1:00–2:30 PM" },
-  { v: "15:00", label: "3:00–4:30 PM" },
-  { v: "17:00", label: "5:00–6:30 PM" },
-  { v: "19:00", label: "7:00–8:30 PM" },
-  { v: "20:30", label: "8:30–9:00 PM", special: true }, // weekday last slot — near rider off-time, kept limited
+// Five slots every bookable day, max 5 bookings per slot. Saturday shop
+// pickup/delivery is partners-only; regular customers use Lalamove or
+// Sunday onward. Capacity comes from ?action=slots (`caps` / `cap`).
+const PD_SLOTS = [
+  { v: "09:00", label: "Slot 1 · 9:00–10:30 AM" },
+  { v: "11:00", label: "Slot 2 · 11:00 AM–12:30 PM" },
+  { v: "13:00", label: "Slot 3 · 1:00–2:30 PM" },
+  { v: "15:00", label: "Slot 4 · 3:00–4:30 PM" },
+  { v: "17:00", label: "Slot 5 · 5:00–6:30 PM" },
 ];
-const WEEKEND_SLOTS = [
-  { v: "09:00", label: "9:00–10:30 AM" },
-  { v: "11:00", label: "11:00–12:30 PM" },
-  { v: "13:00", label: "1:00–2:30 PM" },
-  { v: "15:00", label: "3:00–4:30 PM" },
-  { v: "17:00", label: "5:00–6:30 PM" },
-  { v: "18:30", label: "6:30–7:00 PM", special: true }, // weekend last slot — near rider off-time, kept limited
-];
-const isWeekendISO = iso => { const day = new Date(iso + "T00:00:00").getDay(); return day === 0 || day === 6; };
-const slotsForISO = iso => isWeekendISO(iso) ? WEEKEND_SLOTS : WEEKDAY_SLOTS;
+const SLOT_CAP = 5;
+const LALA_SHOP_TEXT = "Via Lalamove (Laundry+ booked)";
+const LALA_SELF_TEXT = "Via Lalamove (customer-arranged)";
+const isSaturdayISO = iso => new Date(iso + "T00:00:00").getDay() === 6;
+const slotsForISO = () => PD_SLOTS;
+const chosenMethod = name => (document.querySelector(`input[name=${name}]:checked`) || {}).value || "shop";
 
 const toISODate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 
@@ -1359,8 +1402,9 @@ const toISODate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDat
 // e.g. a 24 Hours pickup at 13:00 can't be delivered 09:00 the next day.
 // Returns null when the speed has no hourly floor (Standard).
 function earliestDeliveryAt(sp) {
-  if (!sp.minHours || !pickupDate.value || !pickupTime.value) return null;
-  const at = new Date(pickupDate.value + "T" + pickupTime.value + ":00");
+  const clock = pickupClock();
+  if (!sp.minHours || !pickupDate.value || !clock) return null;
+  const at = new Date(pickupDate.value + "T" + clock + ":00");
   at.setHours(at.getHours() + sp.minHours);
   return at;
 }
@@ -1373,9 +1417,12 @@ const DATE_RANGE = 14; // how many days ahead can be booked
 
 const pickupDate = document.getElementById("pickupDate");
 const pickupTime = document.getElementById("pickupTime");
+const pickupSelfTime = document.getElementById("pickupSelfTime");
 const deliveryDate = document.getElementById("deliveryDate");
 const deliveryTime = document.getElementById("deliveryTime");
+const deliverySelfTime = document.getElementById("deliverySelfTime");
 const lalamoveNote = document.getElementById("lalamoveNote");
+const saturdayNote = document.getElementById("saturdayNote");
 
 async function fetchSlotCounts(date) {
   if (!GAS_ENDPOINT) return null;
@@ -1396,7 +1443,7 @@ const perSlotCap = (avail, slot) =>
 // Render the date's slots into a <select>, honouring today's 1-hour notice
 // and per-slot availability. `allow` (optional) restricts to a subset of slot
 // values (used by same-day Rush delivery) — non-matching slots are hidden.
-async function refreshSlots(dateInput, timeSelect, allow, earliest) {
+async function refreshSlots(dateInput, timeSelect, allow, earliest, ignoreCap) {
   if (!dateInput.value) {
     timeSelect.innerHTML = `<option value="" selected disabled>Choose a date first</option>`;
     return;
@@ -1405,14 +1452,14 @@ async function refreshSlots(dateInput, timeSelect, allow, earliest) {
   timeSelect.innerHTML = `<option value="" selected disabled>Checking slots…</option>`;
   const today = new Date();
   const isToday = dateInput.value === toISODate(today);
-  const avail = await fetchSlotCounts(dateInput.value);
+  const avail = ignoreCap ? null : await fetchSlotCounts(dateInput.value);
   let html = `<option value="" disabled>Choose a time slot</option>`;
   let anyOpen = false, keptPrev = false;
   for (const slot of slotsForISO(dateInput.value)) {
     const v = slot.v;
     if (allow && allow.indexOf(v) === -1) continue;
     if (isToday && parseInt(v, 10) <= today.getHours()) continue; // needs an hour's notice
-    const full = !!(avail && avail.counts && avail.counts[v] >= (perSlotCap(avail, v) || 99));
+    const full = !!(avail && avail.counts && avail.counts[v] >= (perSlotCap(avail, v) || SLOT_CAP));
     // too soon for the chosen speed's turnaround — greyed out, not hidden
     const tooSoon = !!earliest && slotStartsAt(dateInput.value, v) < earliest;
     const off = full || tooSoon;
@@ -1427,7 +1474,7 @@ async function refreshSlots(dateInput, timeSelect, allow, earliest) {
   if (!keptPrev) timeSelect.value = "";
 }
 
-function fillDateSelect(sel, fromDate, placeholder) {
+function fillDateSelect(sel, fromDate, placeholder, blockSaturday) {
   const prev = sel.value;
   let html = `<option value="" disabled>${placeholder}</option>`;
   let kept = false;
@@ -1435,12 +1482,51 @@ function fillDateSelect(sel, fromDate, placeholder) {
     const d = new Date(fromDate);
     d.setDate(d.getDate() + i);
     const v = toISODate(d);
+    const sat = d.getDay() === 6;
+    if (blockSaturday && sat) {
+      html += `<option value="${v}" disabled>${fmtDate(d)} — partners only</option>`;
+      continue;
+    }
     if (v === prev) kept = true;
     html += `<option value="${v}"${v === prev ? " selected" : ""}>${fmtDate(d)}</option>`;
   }
   sel.innerHTML = html;
   if (!kept) sel.value = "";
   return kept;
+}
+
+function shopBlocksSaturday(method) {
+  return method === "shop";
+}
+
+function syncMethodFields() {
+  const pickupMethod = chosenMethod("pickupMethod");
+  const deliveryMethod = chosenMethod("deliveryMethod");
+  const pickupSelf = pickupMethod === "lala_self";
+  const deliverySelf = deliveryMethod === "lala_self";
+  document.getElementById("pickupTimeField").style.display = pickupSelf ? "none" : "";
+  document.getElementById("pickupSelfTimeField").style.display = pickupSelf ? "" : "none";
+  document.getElementById("deliveryTimeField").style.display = deliverySelf ? "none" : "";
+  document.getElementById("deliverySelfTimeField").style.display = deliverySelf ? "" : "none";
+  pickupTime.required = !pickupSelf;
+  pickupSelfTime.required = pickupSelf;
+  deliveryTime.required = !deliverySelf;
+  deliverySelfTime.required = deliverySelf;
+  saturdayNote.style.display = (shopBlocksSaturday(pickupMethod) || shopBlocksSaturday(deliveryMethod)) ? "" : "none";
+}
+
+function stampForLeg(method, date, slot, selfTime) {
+  if (method === "lala_self") {
+    return selfTime ? `${LALA_SELF_TEXT} ${date} ${selfTime}` : LALA_SELF_TEXT;
+  }
+  if (method === "lala_shop") {
+    return `${LALA_SHOP_TEXT} ${date} ${slot}`;
+  }
+  return `${date} ${slot}`;
+}
+
+function pickupClock() {
+  return chosenMethod("pickupMethod") === "lala_self" ? pickupSelfTime.value : pickupTime.value;
 }
 const chosenSpeed = () => SPEEDS.find(s => s.id === document.querySelector("input[name=speed]:checked").value);
 
@@ -1450,9 +1536,28 @@ const chosenSpeed = () => SPEEDS.find(s => s.id === document.querySelector("inpu
 //  • Rush / Super Rush: the delivery date is NOT locked — the pickup day or
 //    any later day. Slots must be >= pickup + 8h / + 5h. If the SAME day is
 //    chosen and nothing that day clears the floor, delivery goes Lalamove.
+function refreshPickupDates() {
+  const method = chosenMethod("pickupMethod");
+  fillDateSelect(pickupDate, new Date(now.getFullYear(), now.getMonth(), now.getDate()), "Choose pickup date", shopBlocksSaturday(method));
+  refreshPickupTimes();
+}
+
+async function refreshPickupTimes() {
+  const method = chosenMethod("pickupMethod");
+  if (method === "lala_self") return;
+  if (method === "lala_shop") {
+    // Laundry+ books Lalamove on the same slot windows; capacity is not a rider slot.
+    await refreshSlots(pickupDate, pickupTime, null, null, true);
+    return;
+  }
+  await refreshSlots(pickupDate, pickupTime);
+}
+
 function refreshDeliveryDates() {
   const sp = chosenSpeed();
+  const method = chosenMethod("deliveryMethod");
   lalamoveNote.style.display = "none";
+  syncMethodFields();
   if (!pickupDate.value) {
     deliveryDate.innerHTML = `<option value="" selected disabled>Choose pickup date first</option>`;
     deliveryTime.innerHTML = `<option value="" selected disabled>Choose pickup date first</option>`;
@@ -1460,14 +1565,25 @@ function refreshDeliveryDates() {
   }
   if (sp.sameDay) {
     // dates from the pickup day onward (same-day allowed, but not forced)
-    fillDateSelect(deliveryDate, new Date(pickupDate.value + "T00:00:00"), "Choose delivery date");
+    fillDateSelect(deliveryDate, new Date(pickupDate.value + "T00:00:00"), "Choose delivery date", shopBlocksSaturday(method));
     refreshRushDelivery(sp);
   } else {
     const from = new Date(pickupDate.value + "T00:00:00");
     from.setDate(from.getDate() + (sp.days || 1));
-    fillDateSelect(deliveryDate, from, "Choose delivery date");
-    refreshSlots(deliveryDate, deliveryTime, null, earliestDeliveryAt(sp));
+    fillDateSelect(deliveryDate, from, "Choose delivery date", shopBlocksSaturday(method));
+    refreshDeliveryTimes(sp);
   }
+}
+
+async function refreshDeliveryTimes(sp) {
+  const method = chosenMethod("deliveryMethod");
+  if (method === "lala_self") return;
+  const earliest = earliestDeliveryAt(sp || chosenSpeed());
+  if (method === "lala_shop") {
+    await refreshSlots(deliveryDate, deliveryTime, null, earliest, true);
+    return;
+  }
+  await refreshSlots(deliveryDate, deliveryTime, null, earliest);
 }
 
 // Rush / Super Rush delivery-time handling for the currently chosen date.
@@ -1477,40 +1593,53 @@ async function refreshRushDelivery(sp) {
     deliveryTime.innerHTML = `<option value="" selected disabled>Choose delivery date</option>`;
     return;
   }
-  if (!pickupTime.value) {
+  if (!pickupClock()) {
     deliveryTime.innerHTML = `<option value="" selected disabled>Choose pickup time first</option>`;
     return;
   }
   const earliest = earliestDeliveryAt(sp);
-  if (deliveryDate.value === pickupDate.value) {
-    // same day as pickup: if no slot that day clears the turnaround, Lalamove
+  if (chosenMethod("deliveryMethod") === "shop" && deliveryDate.value === pickupDate.value) {
+    // same day as pickup: if no slot that day clears the turnaround, offer Lalamove
     const fits = slotsForISO(deliveryDate.value)
       .some(slot => slotStartsAt(deliveryDate.value, slot.v) >= earliest);
     if (!fits) {
-      deliveryTime.innerHTML = `<option value="Lalamove" selected>Delivery via Lalamove</option>`;
-      deliveryTime.value = "Lalamove";
       lalamoveNote.style.display = "";
+      const lalaShop = document.querySelector('input[name=deliveryMethod][value=lala_shop]');
+      if (lalaShop) lalaShop.checked = true;
+      syncMethodFields();
+      fillDateSelect(deliveryDate, new Date(pickupDate.value + "T00:00:00"), "Choose delivery date", false);
+      await refreshDeliveryTimes(sp);
       return;
     }
   }
-  await refreshSlots(deliveryDate, deliveryTime, null, earliest);
+  await refreshDeliveryTimes(sp);
 }
 
 pickupDate.addEventListener("change", () => {
-  refreshSlots(pickupDate, pickupTime);
+  refreshPickupTimes();
   refreshDeliveryDates();
 });
 pickupTime.addEventListener("change", refreshDeliveryDates);
+pickupSelfTime.addEventListener("change", refreshDeliveryDates);
 deliveryDate.addEventListener("change", () => {
   const sp = chosenSpeed();
   if (sp.sameDay) refreshRushDelivery(sp);
-  else refreshSlots(deliveryDate, deliveryTime, null, earliestDeliveryAt(sp));
+  else refreshDeliveryTimes(sp);
 });
 document.getElementById("speeds").addEventListener("change", refreshDeliveryDates);
+document.getElementById("pickupMethod").addEventListener("change", () => {
+  syncMethodFields();
+  refreshPickupDates();
+  refreshDeliveryDates();
+});
+document.getElementById("deliveryMethod").addEventListener("change", () => {
+  syncMethodFields();
+  refreshDeliveryDates();
+});
 
-fillDateSelect(pickupDate, new Date(now.getFullYear(), now.getMonth(), now.getDate()), "Choose pickup date");
+syncMethodFields();
+refreshPickupDates();
 refreshDeliveryDates();
-refreshSlots(pickupDate, pickupTime);
 
 // ===== Submit (static mock: swap in GAS endpoint later) =====
 const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbwngDiaWySIxwaZ6Uktgwg10rAWscajSLIpUFVG-7tHdHz8yYHhGArudp8ZXDs9U49q/exec";
@@ -1589,6 +1718,25 @@ document.getElementById("orderForm").addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.target;
   if (!form.reportValidity()) return;
+  const pickupMethod = chosenMethod("pickupMethod");
+  const deliveryMethod = chosenMethod("deliveryMethod");
+  if (pickupMethod === "shop" && isSaturdayISO(pickupDate.value)) {
+    alert("Saturday pickup is for partners only. Please book Saturday via Lalamove, or choose Sunday onward.");
+    return;
+  }
+  if (deliveryMethod === "shop" && isSaturdayISO(deliveryDate.value)) {
+    alert("Saturday delivery is for partners only. Please book Saturday via Lalamove, or choose Sunday onward.");
+    return;
+  }
+  const inHours = t => t && t >= "05:00" && t <= "23:00";
+  if (pickupMethod === "lala_self" && !inHours(pickupSelfTime.value)) {
+    alert("Please choose a Lalamove pickup time between 5:00 AM and 11:00 PM.");
+    return;
+  }
+  if (deliveryMethod === "lala_self" && !inHours(deliverySelfTime.value)) {
+    alert("Please choose a Lalamove delivery time between 5:00 AM and 11:00 PM.");
+    return;
+  }
 
   const btn = document.getElementById("submitBtn");
   btn.disabled = true;
@@ -1611,10 +1759,8 @@ document.getElementById("orderForm").addEventListener("submit", async e => {
     address: form.address.value.trim(),
     city: form.city.value.trim(),
     barangay: barangayField.classList.contains("show") ? barangayInput.value.trim() : "",
-    pickup: `${pickupDate.value} ${pickupTime.value}`,
-    delivery: deliveryTime.value === "Lalamove"
-      ? "Via Lalamove (customer-arranged)"
-      : `${deliveryDate.value} ${deliveryTime.value}`,
+    pickup: stampForLeg(chosenMethod("pickupMethod"), pickupDate.value, pickupTime.value, pickupSelfTime.value),
+    delivery: stampForLeg(chosenMethod("deliveryMethod"), deliveryDate.value, deliveryTime.value, deliverySelfTime.value),
     loads,
     bango: document.querySelector("input[name=bango]:checked").value,
     separation: chosenSeparation()
@@ -1638,8 +1784,10 @@ document.getElementById("orderForm").addEventListener("submit", async e => {
     document.querySelector(".pricebar").style.display = "none";
     lastCustomerName = payload.name;
     document.getElementById("rcptNo").textContent = rcpt;
-    document.getElementById("doneWhen").textContent =
-      `${pickupDate.options[pickupDate.selectedIndex].text}, ${pickupTime.options[pickupTime.selectedIndex].text}`;
+    const pickupWhen = chosenMethod("pickupMethod") === "lala_self"
+      ? `${pickupDate.options[pickupDate.selectedIndex].text}, ${pickupSelfTime.value} (Lalamove, customer-arranged)`
+      : `${pickupDate.options[pickupDate.selectedIndex].text}, ${pickupTime.options[pickupTime.selectedIndex].text}${chosenMethod("pickupMethod") === "lala_shop" ? " (Lalamove, Laundry+ books it)" : ""}`;
+    document.getElementById("doneWhen").textContent = pickupWhen;
     document.getElementById("done").classList.add("show");
     window.scrollTo({ top: 0 });
   } catch (err) {

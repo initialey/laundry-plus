@@ -49,36 +49,27 @@ const HEADERS = [
 const STATUSES = ["NEW", "ENCODED", "PICKED UP", "DELIVERED"];
 const STATUS_COLORS = ["#fff3c4", "#cfe8ff", "#ffe0c4", "#d3f2d9"];
 
-// Per-slot capacity = number of riders working that day × SLOTS_PER_RIDER.
-// Each rider covers 4 bookings per slot, so 1 rider ⇒ 4/slot, 2 riders ⇒
-// 8/slot. Default 2 riders (⇒ 8). Managed from admin.html and stored in the
-// Riders sheet (Date, Count, Updated At).
+// Per-slot capacity is a flat SLOT_CAP of 5 bookings. Rider counts are still
+// stored for admin.html, but they no longer change the cap. Manual +1/-1
+// slot adjustments and the day-wide Slot Capacity Override still apply.
 const DEFAULT_RIDERS = 2;
-const SLOTS_PER_RIDER = 4;
-// Per-slot exception to SLOTS_PER_RIDER. 8:30–9:00 PM is only half an hour
-// long, so a rider can realistically cover 2 bookings there, not 4.
-// Add a slot here to give it its own per-rider figure.
-const SLOTS_PER_RIDER_BY_SLOT = {
-  "20:30": 2, // 8:30–9:00 PM — 30-minute slot
-};
+const SLOTS_PER_RIDER = 5;
+const SLOT_CAP = 5;
+const SLOTS_PER_RIDER_BY_SLOT = {};
 function slotsPerRiderFor(slot) {
   const n = SLOTS_PER_RIDER_BY_SLOT[String(slot)];
   return n > 0 ? n : SLOTS_PER_RIDER;
 }
-// Saturdays and Sundays run a flat capacity: every slot takes WEEKEND_SLOT_CAP
-// bookings whatever the rider count is, including the half-hour last slot. The
-// weekday rules above (riders × per-slot figure) are untouched. Manual +1/-1
-// slot adjustments and the day-wide Slot Capacity Override still apply.
-const WEEKEND_SLOT_CAP = 4;
+const WEEKEND_SLOT_CAP = 5;
 function isWeekendDate(date) {
   const day = new Date(String(date) + "T00:00:00").getDay();
   return day === 0 || day === 6;
 }
-// The bookings-per-rider figure actually in force for a (date, slot) pair.
-// On weekends capacity is fixed rather than derived from riders, so the figure
-// is the flat cap itself — which keeps `capacity / perRider` reading as 1 rider.
+function isSaturdayDate(date) {
+  return new Date(String(date) + "T00:00:00").getDay() === 6;
+}
 function slotsPerRiderOn(date, slot) {
-  return isWeekendDate(date) ? WEEKEND_SLOT_CAP : slotsPerRiderFor(slot);
+  return SLOT_CAP;
 }
 const RIDERS_SHEET = "Riders";
 
@@ -127,9 +118,9 @@ const RIDER_SCHEDULE_HEADERS = ["Date", "Rider ID", "Rider Name", "On Duty", "Re
 // counts live in their own sheet with the requested column layout.
 const SLOT_RIDERS_SHEET = "SlotRiders";
 const SLOT_RIDERS_HEADERS = ["Date", "Time Slot", "Riders", "Capacity", "Updated At"];
-// Slots that run with one rider by default; everything else defaults to two.
-// 08:00 / 09:00 are the early slots, 19:00 / 20:30 the late ones.
-const ONE_RIDER_SLOTS = ["08:00", "09:00", "19:00", "20:30"];
+// Slot 1 (09:00) defaults to one rider; the other four default to two.
+// Capacity itself is SLOT_CAP (5), not riders × a per-slot figure.
+const ONE_RIDER_SLOTS = ["09:00"];
 function defaultRidersForSlot(slot) {
   return ONE_RIDER_SLOTS.indexOf(String(slot)) !== -1 ? 1 : DEFAULT_RIDERS;
 }
@@ -146,8 +137,8 @@ const PRICE_LOAD_TYPES = {
   assorted: { base: 240, includedKg: 7, extraPerKg: 45, loadCapKg: 9 },
   blankets: { base: 240, loadKg: 5 },
   wdpress:  { rate: 210, perKg: true },
-  washonly: { base: 150, includedKg: 7, extraPerKg: 30, loadCapKg: 9 },
-  dryonly:  { base: 150, includedKg: 7, extraPerKg: 30, loadCapKg: 9 },
+  washonly: { base: 150, includedKg: 7, extraPerKg: 30, extraUntilKg: 9, loadCapKg: 9 },
+  dryonly:  { base: 150, includedKg: 7, extraPerKg: 30, extraUntilKg: 9, loadCapKg: 9 },
   foldonly: { base: 80,  includedKg: 7, extraPerKg: 15, loadCapKg: 9 },
   presskg:     { rate: 155, perKg: true },
   tops:        { rate: 40 },
@@ -155,7 +146,7 @@ const PRICE_LOAD_TYPES = {
   simpledress: { rate: 80 },
   longdress:   { rate: 105 },
   jacket:      { rate: 105 },
-  hanger:      { rate: 20 },
+  hanger:      { rate: 25 },
 };
 const PRICE_SPEEDS = { standard: 0, "24hrs": 70, rush: 150, superrush: 200 };
 // Minimum turnaround: the delivery slot must start at least this many hours
@@ -186,6 +177,28 @@ function deliveryWindowError(data) {
   }
   return null;
 }
+
+// Regular-customer shop pickup/delivery must use one of the five slots and
+// cannot land on Saturday. Lalamove strings are left alone.
+function shopSlotError(data) {
+  const legs = [["Pickup", data.pickup], ["Delivery", data.delivery]];
+  for (let i = 0; i < legs.length; i++) {
+    const label = legs[i][0];
+    const stamp = String(legs[i][1] || "");
+    if (stamp.indexOf("Via Lalamove") === 0) continue;
+    const parsed = parseSlotStamp(stamp);
+    if (!parsed) continue;
+    const date = stamp.slice(0, 10);
+    const slot = stamp.slice(11, 16);
+    if (isSaturdayDate(date)) {
+      return label + " on Saturday is for partners only. Please use Lalamove or choose Sunday onward.";
+    }
+    if (slotsForDate(date).indexOf(slot) === -1) {
+      return label + " must use Slot 1–5 (9:00–10:30, 11:00–12:30, 13:00–14:30, 15:00–16:30, or 17:00–18:30).";
+    }
+  }
+  return null;
+}
 // Separation options that add a machine load. Mixed washes everything
 // together so it adds none; Per Bag adds one per EXTRA bag (N bags = N
 // loads = N-1 extra). Mirrors SEPARATION in index.html.
@@ -212,6 +225,15 @@ const PRICE_ADDONS = {
 function loadPriceFor(t, qty) {
   if (t.rate) return t.perKg ? t.rate * Math.ceil(qty) : Math.round(t.rate * qty);
   if (t.loadKg) return t.base * Math.ceil(qty / t.loadKg);
+  // Wash Only / Dry Only: ₱150 up to 7kg; 7–9kg +₱30 per started kg;
+  // above 9kg becomes another load at ₱150 (9.5kg = 2 loads = ₱300).
+  if (t.extraUntilKg) {
+    if (qty > t.extraUntilKg) {
+      return t.base * Math.max(1, Math.ceil(qty / t.loadCapKg - 1e-9));
+    }
+    if (qty <= t.includedKg) return t.base;
+    return t.base + Math.ceil(qty - t.includedKg - 1e-9) * t.extraPerKg;
+  }
   if (t.extraPerKg) {
     const baseLoads = Math.floor(qty / t.includedKg);
     // 1e-9 absorbs float dust so an exact multiple (14 / 7) doesn't bill 1 excess kg
@@ -250,11 +272,11 @@ function recomputeGross(data) {
 
   const speedFee = PRICE_SPEEDS[data.speed];
   if (speedFee === undefined) return null;
-  const subSpeed = speedFee * units;
 
   // Separation: each choice is an extra machine load, charged at the
-  // dearest base rate in the order. Not folded into `units` — speed and
-  // add-on per-load fees stay based on the weight actually brought in.
+  // dearest base rate in the order. Speed upgrades are charged per load,
+  // including those extra separation loads. Add-on per-load fees stay
+  // based on the weight actually brought in.
   let sepLoads = 0;
   const sepIds = data.separationIds;
   if (sepIds) {
@@ -274,6 +296,7 @@ function recomputeGross(data) {
     if (t && t.base) sepRate = Math.max(sepRate, t.base);
   }
   const subSeparation = sepLoads * sepRate;
+  const subSpeed = speedFee * (units + sepLoads);
 
   // addonIds is the machine-readable companion to the display strings in
   // `addons`; without it we can't price add-ons and must not guess.
@@ -312,6 +335,8 @@ function doPost(e) {
   // The form already prevents this; a stale tab or a tampered payload can't.
   const windowErr = deliveryWindowError(data);
   if (windowErr) return jsonOut({ ok: false, error: windowErr, reload: true });
+  const slotErr = shopSlotError(data);
+  if (slotErr) return jsonOut({ ok: false, error: slotErr, reload: true });
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(SHEET_NAME);
@@ -682,14 +707,10 @@ function slotRidersForDate(date) {
 
 function capacityForSlot(date, slot, configured, dayOverride) {
   const override = dayOverride === undefined ? capacityOverrideForDate(date) : dayOverride;
-  // Weekends ignore rider counts entirely — every slot is capped at 4. An
-  // explicit day-wide override is still honoured, since that is an admin
-  // typing a number rather than a headcount being read.
-  if (isWeekendDate(date)) return override != null ? override : WEEKEND_SLOT_CAP;
-  const cfg = configured || slotRidersForDate(date);
-  if (cfg[slot] > 0) return cfg[slot] * slotsPerRiderFor(slot);
+  // Every slot is capped at SLOT_CAP (5). An explicit day-wide override is
+  // still honoured, since that is an admin typing a number.
   if (override != null) return override;
-  return defaultRidersForSlot(slot) * slotsPerRiderFor(slot);
+  return SLOT_CAP;
 }
 
 // { slot: cap } for every slot the given day actually runs.
@@ -709,14 +730,13 @@ function capacitiesForDate(date) {
 function capacityForDate(date) {
   const override = capacityOverrideForDate(date);
   if (override != null) return override;
-  return isWeekendDate(date) ? WEEKEND_SLOT_CAP : DEFAULT_RIDERS * SLOTS_PER_RIDER;
+  return SLOT_CAP;
 }
 
-// The slot list for a date — mirrors WEEKDAY_SLOTS / WEEKEND_SLOTS in index.html.
-const WEEKDAY_SLOT_VALUES = ["08:00", "09:00", "11:00", "13:00", "15:00", "17:00", "19:00", "20:30"];
-const WEEKEND_SLOT_VALUES = ["09:00", "11:00", "13:00", "15:00", "17:00", "18:30"];
+// The slot list for a date — mirrors PD_SLOTS in index.html.
+const PD_SLOT_VALUES = ["09:00", "11:00", "13:00", "15:00", "17:00"];
 function slotsForDate(date) {
-  return isWeekendDate(date) ? WEEKEND_SLOT_VALUES : WEEKDAY_SLOT_VALUES;
+  return PD_SLOT_VALUES;
 }
 
 // POST { action:"slotRiders", key, date, slot, riders }
@@ -738,9 +758,7 @@ function handleSlotRiders(data) {
   const now = new Date();
   // Column D records the capacity this setting actually produces. On weekends
   // that is the flat cap, not riders × the per-slot figure.
-  const storedCapacity = isWeekendDate(data.date)
-    ? WEEKEND_SLOT_CAP
-    : riders * slotsPerRiderFor(data.slot);
+  const storedCapacity = SLOT_CAP;
   if (riders === 0) {
     if (rowNum > 0) sheet.deleteRow(rowNum); // back to the default
   } else if (rowNum > 0) {
