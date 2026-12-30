@@ -139,7 +139,7 @@ const PRICE_LOAD_TYPES = {
   wdpress:  { rate: 210, perKg: true },
   washonly: { base: 150, includedKg: 7, extraPerKg: 30, extraUntilKg: 9, loadCapKg: 9 },
   dryonly:  { base: 150, includedKg: 7, extraPerKg: 30, extraUntilKg: 9, loadCapKg: 9 },
-  foldonly: { base: 80,  includedKg: 7, extraPerKg: 15, loadCapKg: 9 },
+  foldonly: { base: 80,  loadKg: 7 },
   presskg:     { rate: 155, perKg: true },
   tops:        { rate: 40 },
   bottoms:     { rate: 55 },

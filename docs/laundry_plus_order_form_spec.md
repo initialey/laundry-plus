@@ -106,33 +106,29 @@ per-load課金(§5のスピード料金、アドオンのBleach等)はこのload
 
 Wash Only / Dry Only: **₱150 per load up to 7kg**. From 7kg to 9kg, add **₱30 per started kg** (8.9kg = ₱210, one load). Above 9kg becomes an additional load (9.5kg = ₱300, two loads).
 
-Fold Only は従来の7kgロード方式:
-
-| サービス | base(7kgまで) | excess_rate(超過/kg・切り上げ) |
-|---|---|---|
-| Fold Only | ₱80 | +₱15/kg |
+Fold Only: **₱80 per load, up to 7kg per load**. Over 7kg is an additional load (8.8kg = 2 loads = ₱160). No per-kg surcharge.
 
 ```
-loads     = ceil(weight / 7)
-baseLoads = floor(weight / 7)
-total     = max(base, min(baseLoads * base + ceil(weight - baseLoads * 7) * excess_rate, loads * base))
+loads = ceil(weight / 7)
+total = loads * 80
 ```
 
-load数 = `ceil(kg / 9)`(最低1)、最低料金は各サービスの base(Wash/Dry ₱150・Fold ₱80)。入力上限36kg。
+Wash/Dry load数 = `ceil(kg / 9)`(最低1)。Fold Only load数 = `ceil(kg / 7)`。入力上限36kg。
 
 検証用テストケース:
 
 | kg | Wash/Dry Only | Fold Only |
 |---|---|---|
-| 7 | ₱150 (1 load) | ₱80 |
-| 7.5 | ₱180 (1 load) | ₱95 |
-| 8.9 | ₱210 (1 load) | — |
-| 9.5 | ₱300 (2 loads) | — |
-| 13 | ₱300 (2 loads) | ₱160(同) |
+| 7 | ₱150 (1 load) | ₱80 (1 load) |
+| 7.5 | ₱180 (1 load) | ₱160 (2 loads) |
+| 8.8 | — | ₱160 (2 loads) |
+| 8.9 | ₱210 (1 load) | ₱160 (2 loads) |
+| 9.5 | ₱300 (2 loads) | ₱160 (2 loads) |
+| 13 | ₱300 (2 loads) | ₱160 (2 loads) |
 
 ### §3.4 Wash + Dry + Press / Press Only
 
-- Wash + Dry + Press: **₱210/kg**(48–72時間仕上げ)
+- Wash + Dry + Press: **₱210/kg**(72時間仕上げ)
 - Press Only(per kg): **₱155/kg**
 - **kg単価の端数はkgを切り上げて計算**(§3.1と同じルール。例: 1.5kg → 2kg × 155 = ₱310)
 - 枚数単価: Tops ₱40 / Bottoms ₱55 / Simple Dress ₱80 / Long Dress ₱105 / Jacket ₱105 /
@@ -212,7 +208,7 @@ load数 = `ceil(kg / 9)`(最低1)、最低料金は各サービスの base(Wash/
 | superrush | Super Rush (5hrs) | +₱200/load | 集荷日以降 **かつ 集荷日時+5時間以降** |
 
 - per-load料金は**全行のload数合計**に掛ける。
-  load数: Assorted・Wash Only・Dry Only・Fold Only = `ceil(kg/9)`(最低1、§3.1・§3.3)、
+  load数: Assorted・Wash Only・Dry Only = `ceil(kg/9)`(最低1、§3.1・§3.3)、Fold Only = `ceil(kg/7)`、
   Blankets = `ceil(kg/5)`(§3.2)、kg/枚数単価サービス = 1。
   例: Assorted 9.5kg = 2ロード → 24 Hours は +₱140。8.5kg = 1ロード → +₱70。
 - Standard / 24 Hours のデリバリーは指定日数後の日付から**全スロットを自由選択**(§6の絞り込みなし)。

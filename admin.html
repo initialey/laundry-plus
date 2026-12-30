@@ -440,8 +440,8 @@ function renderHeader() {
   document.getElementById("curDate").textContent = fmtDate(curDate);
   const sat = curDate.getDay() === 6;
   document.getElementById("curHours").textContent = sat
-    ? "Saturday · partners only · Slots 1–5 · 9:00 AM–6:30 PM (max 5)"
-    : "Slots 1–5 · 9:00 AM–6:30 PM (max 5 bookings)";
+    ? "Saturday · partners only · Slots 1–5 · 9AM–7PM (max 5)"
+    : "Slots 1–5 · 9AM–7PM (max 5 bookings)";
 }
 
 // ===== Rider management (per time slot) =====

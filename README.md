@@ -15,8 +15,8 @@
   - **料金はGAS側でも再計算され、シートにはサーバー側の金額が記録される**(クライアント値は信用しない)
   - kg単価サービス(210/kg・155/kg)は開始kgごとに切り上げ(1.5kg → 2kg分)
   - 詳細仕様・検証済みテストケース一覧: [docs/laundry_plus_order_form_spec.md](docs/laundry_plus_order_form_spec.md)
-  - Wash + Dry + Press: 210 PHP/kg(48–72時間仕上げ)
-  - Single Services: Wash Only / Dry Only は **₱150/ロード(7kgまで)**、**7–9kgは開始kgごとに+₱30**(例: 8.9kg=₱210・1ロード)、**9kg超は追加ロード**(例: 9.5kg=₱300・2ロード)。Fold Only は従来どおり 80+15/kg
+  - Wash + Dry + Press: 210 PHP/kg(72時間仕上げ)
+  - Single Services: Wash Only / Dry Only は **₱150/ロード(7kgまで)**、**7–9kgは開始kgごとに+₱30**(例: 8.9kg=₱210・1ロード)、**9kg超は追加ロード**(例: 9.5kg=₱300・2ロード)。Fold Only は **₱80/ロード(7kgまで)**、7kg超は追加ロード(例: 8.8kg=2ロード=₱160)
   - Press Only: 155 PHP/kg、または枚数単位(Tops 40 / Bottoms 55 / Simple Dress 80 / Long Dress 105 / Jacket 105 / Hanger w/ Dust Bag 25)
 - **Bango Level**: 香り強さを None / Less / Normal / Extra / Ultra から選択
 - **Separate Laundry Preference(洗い分け)**: **複数選択可(チェックボックス)・選択なしもOK**。Whites & Colored(⭐おすすめ)/ Beddings & Clothes / Beddings & Towels / Per Bag / Mixed から必要なだけ選択。選択したものはカンマ区切りでシート・Telegram通知に記録。Per Bag を選ぶとバッグ数(No. of Bags)が必須になり「Per Bag × N bags」として記録。料金は**洗い分け1項目につき +1ロード**(洗濯機をもう1回まわすため)。Mixed は +0、**Per Bag は +(N−1)ロード**(3袋なら+2)。追加ロードの単価は注文したサービスのロード単価(Assorted ₱240 / Wash・Dry Only ₱150 / Fold Only ₱80)で、**スピード料金・アドオンのper-load計算には含めない**
