@@ -208,7 +208,7 @@ Wash/Dry load数 = `ceil(kg / 9)`(最低1)。Fold Only load数 = `ceil(kg / 7)`�
 | superrush | Super Rush (5hrs) | +₱200/load | 集荷日以降 **かつ 集荷日時+5時間以降** |
 
 - per-load料金は**全行のload数合計**に掛ける。
-  load数: Assorted・Wash Only・Dry Only = `ceil(kg/9)`(最低1、§3.1・§3.3)、Fold Only = `ceil(kg/7)`、
+  load数: Assorted は重量表（<=9kg=1、9.1–17=2、17.1–24=3、24.1–35=4）。Wash Only・Dry Only = `ceil(kg/9)`(最低1)。Fold Only = `ceil(kg/7)`。洗い分け・追加バッグのロードも per-load のスピード料金とアドオンに含める。
   Blankets = `ceil(kg/5)`(§3.2)、kg/枚数単価サービス = 1。
   例: Assorted 9.5kg = 2ロード → 24 Hours は +₱140。8.5kg = 1ロード → +₱70。
 - Standard / 24 Hours のデリバリーは指定日数後の日付から**全スロットを自由選択**(§6の絞り込みなし)。

@@ -612,6 +612,34 @@ select {
 .submit:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--yellow-deep); }
 .submit:disabled { opacity: .6; cursor: wait; }
 .note { text-align: center; font-size: 11px; font-weight: 700; opacity: .85; }
+.submiterr {
+  display: none;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 2px solid #f0b4c8;
+  border-radius: 14px;
+  background: #fff5f8;
+  color: var(--ink-deep);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.submiterr.show { display: block; }
+.submiterr p { margin: 0 0 10px; }
+.submiterr .erractions { display: flex; flex-wrap: wrap; gap: 8px; }
+.submiterr button, .submiterr a {
+  display: inline-block;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-family: var(--body);
+  font-weight: 800;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.submiterr button { background: var(--sky); color: #fff; }
+.submiterr a { background: #1877f2; color: #fff; }
 
 /* ── done screen ── */
 .done { display: none; text-align: center; padding: 40px 0 20px; }
@@ -1004,6 +1032,13 @@ footer .fsub { font-size: 10px; letter-spacing: .08em; opacity: .85; }
     </div>
 
     <button type="submit" class="submit" id="submitBtn" disabled>Book for Pickup 🧺</button>
+    <div class="submiterr" id="submitError" role="alert">
+      <p id="submitErrorText"></p>
+      <div class="erractions">
+        <button type="button" id="submitErrorBack">Go back and fix your choice</button>
+        <a id="submitErrorChat" href="https://m.me/laundryplusph" target="_blank" rel="noopener">Message us on Messenger</a>
+      </div>
+    </div>
     <p class="note">* Prices are estimates. Final amount is confirmed after weighing in-store.</p>
     </div>
   </form>
@@ -1116,7 +1151,7 @@ updateCityLogic(); // sync initial state (no-op while City is still blank)
 // ===== Pricing master (sync with GAS sheet later) =====
 // model "load": flat per load (+extraPerKg above includedKg) / model "rate": price × qty
 const LOAD_TYPES = [
-  { group: "Wash + Dry + Fold",  id: "assorted",    label: "Assorted Clothes",                  model: "load", base: 240, includedKg: 7, extraPerKg: 45, loadCapKg: 9, unit: "kg", step: 0.5, max: 36, def: 7, tag: "₱240 per load (up to 7kg) · +₱45/kg" },
+  { group: "Wash + Dry + Fold",  id: "assorted",    label: "Assorted Clothes",                  model: "load", base: 240, includedKg: 7, extraPerKg: 45, feeLoadTable: true, unit: "kg", step: 0.5, max: 36, def: 7, tag: "₱240 per load (up to 7kg) · +₱45/kg" },
   { group: "Wash + Dry + Fold",  id: "blankets",    label: "Blankets / Jeans / Towels",         model: "load", base: 240, loadKg: 5, unit: "kg", step: 0.5, max: 20, def: 5, tag: "₱240 max 5kg/load" },
   { group: "Wash + Dry + Press", id: "wdpress",     label: "Wash + Dry + Press",                model: "rate", rate: 210, unit: "kg", step: 0.5, max: 20, def: 3, tag: "₱210/kg · 72 hrs" },
   { group: "Single Services",    id: "washonly",    label: "Wash Only",                         model: "load", base: 150, includedKg: 7, extraPerKg: 30, extraUntilKg: 9, loadCapKg: 9, unit: "kg", step: 0.1, max: 36, def: 7, tag: "₱150 per load (up to 7kg) · 7–9kg +₱30/started kg · over 9kg extra load" },
@@ -1321,11 +1356,19 @@ function loadPrice(t, qty) {
   }
   return t.base;
 }
-// How many machine loads a row occupies — per-load fees (speed, add-ons)
-// scale by this. Capacity is loadCapKg (9kg for the washers), which is
-// deliberately NOT the 7kg pricing tier: 8.5kg is one machine load but is
-// priced at ₱240 + 2 excess kg.
+// Assorted per-load fee count: <=9kg=1, 9.1–17=2, 17.1–24=3, 24.1–35=4.
+// The form max is 36kg, so anything over 35kg counts as 5.
+function assortedFeeLoads(qty) {
+  if (qty <= 9) return 1;
+  if (qty <= 17) return 2;
+  if (qty <= 24) return 3;
+  if (qty <= 35) return 4;
+  return 5;
+}
+// How many loads a row occupies for per-load fees (speed, add-ons).
+// Assorted uses the staff weight table. Wash/Dry still use the 9kg washer cap.
 function loadUnitsOf(t, qty) {
+  if (t.feeLoadTable) return assortedFeeLoads(qty);
   if (t.loadKg) return Math.ceil(qty / t.loadKg);
   if (t.loadCapKg) return Math.max(1, Math.ceil(qty / t.loadCapKg - 1e-9));
   return 1;
@@ -1341,19 +1384,18 @@ function collectLoads() {
 function computeTotals() {
   const loads = collectLoads();
   const fee = +document.querySelector("input[name=speed]:checked").dataset.fee;
-  // "per load" = per machine load: a 14kg assorted row is 2 loads (12kg blocks)
+  // "per load" for assorted follows the staff weight table, not ceil(kg/9).
   const totalUnits = loads.reduce((s, l) => s + l.units, 0);
   const subLoads = loads.reduce((s, l) => s + l.amount, 0);
-  // each separation adds a whole extra load at the order's load rate.
-  // Speed upgrades are charged per load, including those extra separation
-  // loads. Add-on per-load fees stay based on the weight brought in.
+  // each separation or extra bag adds a whole extra load. Speed upgrades
+  // and per-load add-ons both use that billed load count.
   const sepLoads = separationExtraLoads();
   const billedLoads = totalUnits + sepLoads;
   const subSpeed = fee * billedLoads;
   const subAddons = [...document.querySelectorAll("input[name=addon]:checked")]
     .reduce((s, el) => {
       const a = ADDONS.find(x => x.id === el.value);
-      return s + (a.per === "load" ? a.fee * totalUnits : a.fee);
+      return s + (a.per === "load" ? a.fee * billedLoads : a.fee);
     }, 0);
   const subSeparation = sepLoads * separationLoadRate(loads);
   const gross = subLoads + subSpeed + subAddons + subSeparation;
@@ -1680,8 +1722,29 @@ async function submitToGAS(payload) {
     method: "POST",
     body: JSON.stringify(payload), // read via e.postData.contents in doPost(e)
   });
+  if (!res.ok) throw new Error("submit failed");
   return res.json();
 }
+
+const submitError = document.getElementById("submitError");
+const submitErrorText = document.getElementById("submitErrorText");
+const submitErrorChat = document.getElementById("submitErrorChat");
+document.getElementById("submitErrorChat").href = SHOP_FB_PAGE_URL;
+function showSubmitError(message, networkFail) {
+  submitErrorText.textContent = message;
+  submitErrorChat.style.display = networkFail ? "" : "none";
+  submitError.classList.add("show");
+  submitError.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function clearSubmitError() {
+  submitError.classList.remove("show");
+  submitErrorText.textContent = "";
+}
+document.getElementById("submitErrorBack").addEventListener("click", () => {
+  clearSubmitError();
+  document.getElementById("pickupDate").scrollIntoView({ behavior: "smooth", block: "center" });
+  document.getElementById("pickupDate").focus();
+});
 
 // ===== Promo code =====
 // appliedPromo = { code, type: "percent"|"fixed", value } once validated by GAS.
@@ -1808,8 +1871,13 @@ document.getElementById("orderForm").addEventListener("submit", async e => {
     total,
   };
 
+  clearSubmitError();
   try {
-    await submitToGAS(payload);
+    const result = await submitToGAS(payload);
+    if (!result || result.ok !== true) {
+      showSubmitError((result && result.error) || "The shop could not accept this booking. Please go back and fix your choice.", false);
+      return;
+    }
     form.style.display = "none";
     document.querySelector(".pricebar").style.display = "none";
     lastCustomerName = payload.name;
@@ -1821,7 +1889,7 @@ document.getElementById("orderForm").addEventListener("submit", async e => {
     document.getElementById("done").classList.add("show");
     window.scrollTo({ top: 0 });
   } catch (err) {
-    alert("Something went wrong. Please try again.");
+    showSubmitError("Couldn't submit, please try again or message us on Messenger.", true);
     console.error(err);
   } finally {
     btn.disabled = !tncAgree.checked;

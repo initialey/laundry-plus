@@ -134,7 +134,7 @@ const DRIVE_FOLDER_PROP = "DRIVE_FOLDER_ID";
 // here, so a stale or tampered client can't set its own price.
 // KEEP IN SYNC with index.html — the shapes are deliberately identical.
 const PRICE_LOAD_TYPES = {
-  assorted: { base: 240, includedKg: 7, extraPerKg: 45, loadCapKg: 9 },
+  assorted: { base: 240, includedKg: 7, extraPerKg: 45, feeLoadTable: true },
   blankets: { base: 240, loadKg: 5 },
   wdpress:  { rate: 210, perKg: true },
   washonly: { base: 150, includedKg: 7, extraPerKg: 30, extraUntilKg: 9, loadCapKg: 9 },
@@ -271,9 +271,19 @@ function loadPriceFor(t, qty) {
   return t.base;
 }
 
-// Machine loads a row occupies — per-load fees scale by this. Capacity is
-// loadCapKg (9kg), deliberately NOT the 7kg pricing tier.
+// Assorted per-load fee count: <=9kg=1, 9.1–17=2, 17.1–24=3, 24.1–35=4.
+// Orders above 35kg count as 5. Mirrors assortedFeeLoads() in index.html.
+function assortedFeeLoads(qty) {
+  if (qty <= 9) return 1;
+  if (qty <= 17) return 2;
+  if (qty <= 24) return 3;
+  if (qty <= 35) return 4;
+  return 5;
+}
+// Loads a row occupies for per-load fees. Assorted uses the staff weight
+// table. Wash/Dry still use the 9kg washer cap.
 function loadUnitsFor(t, qty) {
+  if (t.feeLoadTable) return assortedFeeLoads(qty);
   if (t.loadKg) return Math.ceil(qty / t.loadKg);
   if (t.loadCapKg) return Math.max(1, Math.ceil(qty / t.loadCapKg - 1e-9));
   return 1;
@@ -300,9 +310,8 @@ function recomputeGross(data) {
   if (speedFee === undefined) return null;
 
   // Separation: each choice is an extra machine load, charged at the
-  // dearest base rate in the order. Speed upgrades are charged per load,
-  // including those extra separation loads. Add-on per-load fees stay
-  // based on the weight actually brought in.
+  // dearest base rate in the order. Speed upgrades and per-load add-ons
+  // are charged per load, including those extra separation loads.
   let sepLoads = 0;
   const sepIds = data.separationIds;
   if (sepIds) {
@@ -332,7 +341,7 @@ function recomputeGross(data) {
     for (let j = 0; j < data.addonIds.length; j++) {
       const a = PRICE_ADDONS[data.addonIds[j]];
       if (!a) return null;
-      subAddons += a.per === "load" ? a.fee * units : a.fee;
+      subAddons += a.per === "load" ? a.fee * (units + sepLoads) : a.fee;
     }
   } else if ((data.addons || []).length) {
     return null; // add-ons were chosen but we have no ids to price them by
