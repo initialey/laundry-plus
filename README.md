@@ -11,13 +11,13 @@
 
 - **Loads**: サービスと数量(kgまたは枚数)を入れると自動で料金計算
   - Wash + Dry + Fold: Assorted は **7kgロード方式** — **1ロード = 7kg = 240 PHP**、超過分は **+45 PHP/kg**(切り上げ)。ただし**次のフルロード料金を超える場合はフルロード料金**を適用(例: 7.5kg = 285 / 9.5kg = 375 / 13kg = 480)。**最低料金は1ロード分の240 PHP**(3kgでも240)。Blankets・Jeans・Towels 240 PHP/5kgロード(5kg超は自動でロード追加計算)
-  - per-load料金(スピード・Bleach等)の「load数」= **`ceil(kg / 9)`(洗濯機1台9kgまで)**。1–9kg=1 / 9.1–18kg=2 / 18.1–27kg=3 / 27.1–35kg=4。料金の階段(7kg)とロード数の階段(9kg)は別物
+  - Assorted の per-load料金(スピード・アドオン)の「load数」は重量表: **<=9kg=1 / 9.1–17kg=2 / 17.1–24kg=3 / 24.1–35kg=4**（例: 10kg Rush = 2×₱150）。洗い分け・追加バッグも加算。料金の階段(7kg)とは別
   - **料金はGAS側でも再計算され、シートにはサーバー側の金額が記録される**(クライアント値は信用しない)
   - kg単価サービス(210/kg・155/kg)は開始kgごとに切り上げ(1.5kg → 2kg分)
   - 詳細仕様・検証済みテストケース一覧: [docs/laundry_plus_order_form_spec.md](docs/laundry_plus_order_form_spec.md)
-  - Wash + Dry + Press: 210 PHP/kg(48–72時間仕上げ)
-  - Single Services: Assortedと同じ7kgロード方式 — Wash Only 150+30/kg / Dry Only 150+30/kg / Fold Only 80+15/kg
-  - Press Only: 155 PHP/kg、または枚数単位(Tops 40 / Bottoms 55 / Simple Dress 80 / Long Dress 105 / Jacket 105 / Hanger w/ Dust Bag 20)
+  - Wash + Dry + Press: 210 PHP/kg(72時間仕上げ)
+  - Single Services: Wash Only / Dry Only は **₱150/ロード(7kgまで)**、**7–9kgは開始kgごとに+₱30**(例: 8.9kg=₱210・1ロード)、**9kg超は追加ロード**(例: 9.5kg=₱300・2ロード)。Fold Only は **₱80/ロード(7kgまで)**、7kg超は追加ロード(例: 8.8kg=2ロード=₱160)
+  - Press Only: 155 PHP/kg、または枚数単位(Tops 40 / Bottoms 55 / Simple Dress 80 / Long Dress 105 / Jacket 105 / Hanger w/ Dust Bag 25)
 - **Bango Level**: 香り強さを None / Less / Normal / Extra / Ultra から選択
 - **Separate Laundry Preference(洗い分け)**: **複数選択可(チェックボックス)・選択なしもOK**。Whites & Colored(⭐おすすめ)/ Beddings & Clothes / Beddings & Towels / Per Bag / Mixed から必要なだけ選択。選択したものはカンマ区切りでシート・Telegram通知に記録。Per Bag を選ぶとバッグ数(No. of Bags)が必須になり「Per Bag × N bags」として記録。料金は**洗い分け1項目につき +1ロード**(洗濯機をもう1回まわすため)。Mixed は +0、**Per Bag は +(N−1)ロード**(3袋なら+2)。追加ロードの単価は注文したサービスのロード単価(Assorted ₱240 / Wash・Dry Only ₱150 / Fold Only ₱80)で、**スピード料金・アドオンのper-load計算には含めない**
 - **Add-ons**(表示順): Bleach (White)(+20 PHP/load)/ Bleach (Color Safe)(+20 PHP/load)/ Extra Detergent(+10 PHP/load)/ Extra Fabcon(+10 PHP/load)/ Extra Rinse(+50 PHP/load)/ Laundry+ Bag(+200 PHP)
@@ -25,16 +25,17 @@
 - **プロモコード**: 合計欄でコード入力→Apply で GAS 検証(%オフ / ₱オフ、有効期限・有効フラグ・**利用回数上限(Max Uses)**・**顧客1回限り(One Time Per Customer)**対応)。割引を合計に反映し、コード・割引額をシートに記録(注文確定時にサーバー側で再検証し、有効時のみ Used Count を+1)。コードは admin.html の Promo Codes パネルで管理(追加/更新・ON/OFF・Used Countリセット・削除・Max Uses・Once-per-customer、PromoCodesシートに保存)
 - **スピード**: Standard 48hrs(無料)/ 24 Hours(+70/load)/ Rush 同日(+150/load)/ Super Rush 5hrs(+200/load)
 - **集配スケジュール**: 希望ピックアップ/デリバリーの日付(英語表記のプルダウン、14日先まで)と時間スロットを選択
-  - 時間スロットは曜日で異なる — **平日 8AM–9PM(8枠、最終 8:30–9:00 PM)/ 週末 9AM–7PM(6枠、最終 6:30–7:00 PM)**。週末は営業時間外のスロットを非表示
+  - 時間スロットは毎日同じ5枠 — **Slot 1 9:00–10:30 / Slot 2 11:00–12:30 / Slot 3 13:00–14:30 / Slot 4 15:00–16:30 / Slot 5 17:00–18:30**、各枠最大5件。通常顧客の土曜集配は不可(土曜はパートナー専用)。土曜は Lalamove、または日曜以降を案内
   - Standard=集荷2日後以降 / 24 Hours=翌日以降、いずれも全スロット自由選択
   - **仕上がり時間による下限**: デリバリースロットは「集荷日時 + 所要時間」以降しか選べない。Super Rush=+5時間 / Rush=+8時間 / 24 Hours=+24時間 / Standard=時間下限なし(従来の日数ルール)。条件を満たさないスロットは**グレーアウト(disabled)**で「too soon」表示。集荷時刻を変えるとリアルタイムで再計算され、条件を外れた選択は自動解除。**GAS側でも同じ検証を行い、不正な組み合わせは記録せず弾く**
-  - **Rush / Super Rush** はデリバリー日を固定しない(集荷日以降を自由選択)。同日で条件を満たす枠が無い場合は「Lalamove(customer arranges/pays)」に自動切替
-  - **スロット上限はタイムスロットごとに個別設定**(ライダー数 × そのスロットの1ライダーあたり枠数)。1ライダーあたりは通常 **4枠**だが、**8:30–9:00 PM だけは30分枠のため2枠**(`gas/Code.gs` の `SLOTS_PER_RIDER_BY_SLOT`)。平日デフォルトは **8:00 / 9:00 / 19:00 が1人=4枠**、**20:30 が1人=2枠**、それ以外が **2人=8枠**。**土日はライダー数に関係なく全スロット一律4枠固定**(`WEEKEND_SLOT_CAP`)。admin.html の Rider Management で日付×スロット単位に1/2を設定でき、`SlotRiders` シート(日付 / タイムスロット / ライダー数 / 上限枠 / 更新日時)に保存。満枠・ブロック済みスロットは FULL 表示で選択不可
+  - **Rush / Super Rush** はデリバリー日を固定しない(集荷日以降を自由選択)。同日で条件を満たす枠が無い場合は Lalamove を案内
+  - **スロット上限は各枠最大5件**(`gas/Code.gs` の `SLOT_CAP`)。admin.html の Rider Management で日付×スロット単位のライダー数は引き続き記録できるが、上限計算には使わない。満枠・ブロック済みスロットは FULL 表示で選択不可
+  - Lalamove は2択: **Laundry+ books it**(顧客が料金負担、スロットに従う) / **I'll book it myself**(5AM–11PMの任意時刻)。顧客手配の Telegram 文言は従来どおり `Via Lalamove (customer-arranged)`
 - **連絡先**: Facebook Profile URL(**任意**・`https://www.facebook.com/yourname` 形式。空欄でOK、入力する場合のみURL形式を検証)と希望連絡手段(SMS / Messenger)
-- **City ドロップダウン**: Taguig / BGC (Bonifacio Global City) / Makati / Mandaluyong / Pasig / Other から選択(必須)
-  - Mandaluyong・Pasig を選ぶと **Barangay ドロップダウン**が続けて表示される(必須、各市固有の選択肢)
-  - Taguig / BGC / Makati は Barangay 不要でそのまま次に進める
-  - **Other** を選ぶとフォームの続きが丸ごと無効化され、「対応可能かもしれないので直接ご相談ください」の案内(EN+TL)と Facebook Messenger への誘導ボタンを表示(サービスエリア外を自動アサインしないためのガード)
+- **City ドロップダウン**: Taguig / BGC (Bonifacio Global City) / Makati / Mandaluyong / Pasig / Pateros / Other から選択(必須)
+  - BGC は全域が無料集配。Barangay 不要
+  - Taguig / Makati / Mandaluyong / Pasig / Pateros は無料対象 Barangay のドロップダウンが必須
+  - リスト外の Barangay、または **Other** は無料エリア外。フォームは使え、集配は **Lalamove（実費）**
   - City + Barangay は住所欄とセットで自動アサインのジオコーディングAPIに渡される(精度向上のため)
 - 送信するとクレーム番号(`LP-YYYYMMDD-HHMMSS`)を発行して完了画面を表示
 - **洗濯物の写真アップロード(任意)**: 完了画面に写真アップロード欄を表示(EN/TL併記)。マンションのピックアップエリアに置いていく場合にライダーが識別しやすくするためのもの。JPG/PNG/HEIC・最大3枚・1枚10MBまで。Google Drive の `Laundry Plus Orders / YYYY-MM / [注文ID]_[顧客名]` に保存し、Ordersシートの `Photo URL` 列に記録(複数枚はカンマ区切り)。担当ライダーのTelegramにもリンクを追加送信。**アップロードに失敗しても注文自体は成立している**旨を画面に明示
@@ -83,8 +84,8 @@ python3 -m http.server 8787
 - `SPEEDS` — 仕上がりスピードと追加料金(fee)、仕上がり時間(hours)、ピックアップ締切時刻(cutoff、24h表記)
 - `ADDONS` — アドオン(`per: "load"` はロード数×fee、`per: "order"` は1回限りの固定額)
 - `SEPARATION` — 洗い分けの選択肢
-- `slotHours` — 集配スロットの時間帯(平日/週末)。スロット上限は `gas/Code.gs` 側の計算(ライダー数 × `SLOTS_PER_RIDER` / `SLOTS_PER_RIDER_BY_SLOT`)
-- `CITY_BARANGAYS` — Barangayドロップダウンが必要な市とその選択肢(現在 Mandaluyong / Pasig)
+- `PD_SLOTS` — 集配スロット(毎日 Slot 1–5)。上限は `gas/Code.gs` の `SLOT_CAP`(=5)
+- `CITY_BARANGAYS` — 無料集配 Barangay（Taguig / Makati / Mandaluyong / Pasig / Pateros）。BGC は全域無料
 - `SHOP_FB_PAGE_URL` — **要設定**。City=Other選択時の「Chat with us on Facebook」ボタンの遷移先。
   デプロイ前に自店のFacebookページURLに書き換えること(初期値はプレースホルダーのまま)
 

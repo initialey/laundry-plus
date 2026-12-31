@@ -296,7 +296,7 @@ footer { text-align: center; font-weight: 800; font-size: 11px; letter-spacing: 
       <h2>Rider Management</h2>
       <span class="ridercap" id="riderCap"></span>
     </div>
-    <p class="ridersub">Riders per time slot on <b id="riderDay">this day</b> — each rider covers 4 bookings, so capacity is riders × 4. Early and late slots default to 1 rider; the rest to 2.</p>
+    <p class="ridersub">Riders per time slot on <b id="riderDay">this day</b>. Each slot is capped at 5 bookings. Saturday shop pickup and delivery is for partners only.</p>
     <div class="slotriders" id="slotRiders"><div class="msg">Enter your admin key to load slots.</div></div>
     <div class="legend">Set the rider count per slot for the day shown above (use ‹ › / Today to change the date). Fewer riders ⇒ that slot fills sooner on the booking form.</div>
 
@@ -389,26 +389,16 @@ const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbwngDiaWySIxwaZ6Uk
 const pad = n => String(n).padStart(2, "0");
 const toISODate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const fmtDate = d => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-// same day-type slot windows as the booking form
-const WEEKDAY_SLOTS = [
-  { v: "08:00", label: "8:00–9:00 AM" },
-  { v: "09:00", label: "9:00–10:30 AM" },
-  { v: "11:00", label: "11:00–12:30 PM" },
-  { v: "13:00", label: "1:00–2:30 PM" },
-  { v: "15:00", label: "3:00–4:30 PM" },
-  { v: "17:00", label: "5:00–6:30 PM" },
-  { v: "19:00", label: "7:00–8:30 PM" },
-  { v: "20:30", label: "8:30–9:00 PM", special: true }, // near rider off-time, kept limited
+// same five slots as the booking form, every day
+const PD_SLOTS = [
+  { v: "09:00", label: "Slot 1 · 9:00–10:30 AM" },
+  { v: "11:00", label: "Slot 2 · 11:00 AM–12:30 PM" },
+  { v: "13:00", label: "Slot 3 · 1:00–2:30 PM" },
+  { v: "15:00", label: "Slot 4 · 3:00–4:30 PM" },
+  { v: "17:00", label: "Slot 5 · 5:00–6:30 PM" },
 ];
-const WEEKEND_SLOTS = [
-  { v: "09:00", label: "9:00–10:30 AM" },
-  { v: "11:00", label: "11:00–12:30 PM" },
-  { v: "13:00", label: "1:00–2:30 PM" },
-  { v: "15:00", label: "3:00–4:30 PM" },
-  { v: "17:00", label: "5:00–6:30 PM" },
-  { v: "18:30", label: "6:30–7:00 PM", special: true }, // near rider off-time, kept limited
-];
-const slotsForDate = d => (d.getDay() === 0 || d.getDay() === 6) ? WEEKEND_SLOTS : WEEKDAY_SLOTS;
+const SLOT_CAP = 5;
+const slotsForDate = () => PD_SLOTS;
 
 const keyInput = document.getElementById("key");
 const slotsEl = document.getElementById("slots");
@@ -448,10 +438,10 @@ function esc(s) {
 
 function renderHeader() {
   document.getElementById("curDate").textContent = fmtDate(curDate);
-  const wknd = curDate.getDay() === 0 || curDate.getDay() === 6;
-  document.getElementById("curHours").textContent = wknd
-    ? "Weekend · 9:00 AM–7:00 PM (6 slots)"
-    : "Weekday · 8:00 AM–9:00 PM (8 slots)";
+  const sat = curDate.getDay() === 6;
+  document.getElementById("curHours").textContent = sat
+    ? "Saturday · partners only · Slots 1–5 · 9AM–7PM (max 5)"
+    : "Slots 1–5 · 9AM–7PM (max 5 bookings)";
 }
 
 // ===== Rider management (per time slot) =====
@@ -466,17 +456,15 @@ function renderRiders(data) {
   const caps = data.caps || {};
   const configured = data.slotRiders || {};
   const defaults = data.defaultSlotRiders || {};
-  // bookings-per-rider varies by slot (8:30–9:00 PM is a half-hour slot at 2)
   const perRider = data.slotsPerRider || {};
-  // Weekends are a flat cap per slot, whatever the rider count says.
   const weekend = !!data.weekend;
-  const weekendCap = data.weekendCap || 4;
+  const weekendCap = data.weekendCap || SLOT_CAP;
   const adjustments = data.adjustments || {};
   const capOverride = data.capOverride;
 
   slotRidersEl.innerHTML = slotsForDate(curDate).map(s => {
     const slot = s.v;
-    const cap = caps[slot] != null ? caps[slot] : (data.cap || 8);
+    const cap = caps[slot] != null ? caps[slot] : (data.cap || SLOT_CAP);
     const each = perRider[slot] || 4;
     const riders = configured[slot] || defaults[slot] || (weekend ? 1 : Math.round(cap / each)) || 2;
     const isCustom = configured[slot] > 0;
@@ -490,7 +478,7 @@ function renderRiders(data) {
         <option value="2" ${riders === 2 ? "selected" : ""}>2</option>
         ${isCustom ? `<option value="0">Default (${defaults[slot] || 2})</option>` : ""}
       </select>
-      <span class="cap">Capacity: ${cap}${weekend ? "" : (each !== 4 ? ` (${each}/rider)` : "")}</span>
+      <span class="cap">Capacity: ${cap}</span>
       <span class="bk2">Booked: ${booked}/${cap}</span>
     </div>`;
   }).join("");
@@ -498,14 +486,12 @@ function renderRiders(data) {
   const overridden = capOverride != null;
   document.getElementById("riderCap").textContent = overridden
     ? `Day override: ${capOverride}/slot`
-    : (weekend ? `Weekend: ${weekendCap} slots (fixed)` : "");
+    : `Max ${weekendCap} bookings per slot`;
   const capInput = document.getElementById("capOverride");
   if (document.activeElement !== capInput) capInput.value = overridden ? capOverride : "";
   document.getElementById("capOverrideStatus").textContent = overridden
     ? `Manual override active: ${capOverride}/slot for every slot this day${weekend ? "" : " (per-slot rider counts still win)"}. Tap Clear to remove it.`
-    : weekend
-      ? `Weekend: every slot is fixed at ${weekendCap}, whatever the rider counts say. Manual +1/−1 adjustments still apply; set an override here to change the figure.`
-      : "No day-wide override set — each slot uses its own rider count above.";
+    : `No day-wide override set — each slot is capped at ${SLOT_CAP} bookings.`;
 }
 
 slotRidersEl.addEventListener("change", async e => {

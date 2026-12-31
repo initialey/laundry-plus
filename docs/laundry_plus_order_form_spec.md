@@ -10,7 +10,7 @@
 
 - お客さんがWebフォームで洗濯物の内容・集荷/配達日時を指定して予約(Book for Pickup)する。
 - 送信時にクレーム番号 `LP-YYYYMMDD-HHMMSS` を発行し、Googleスプレッドシートに記録、Telegramに通知する。
-- 営業時間: 毎日 5AM–11PM。集配時間: 平日 8AM–9PM / 週末 9AM–7PM。
+- 営業時間: 毎日 5AM–11PM。集配時間: 毎日 Slot 1–5（9:00–10:30 / 11:00–12:30 / 13:00–14:30 / 15:00–16:30 / 17:00–18:30）、各枠最大5件。通常顧客の土曜集配は不可（土曜はパートナー専用。土曜は Lalamove、または日曜以降）。
 
 ## §2 顧客情報
 
@@ -24,17 +24,22 @@
 ### §2.1 City / Barangay 選択ロジック
 
 - **City ドロップダウン**(選択肢、この順で表示): Taguig / BGC (Bonifacio Global City) / Makati /
-  Mandaluyong / Pasig / Other
-- **Taguig / BGC / Makati**: Barangay不要、そのままフォームの続きに進める
-- **Mandaluyong**: Barangayドロップダウン(必須)が表示される。選択肢: Barangka Ilaya / Barangka Itaas /
+  Mandaluyong / Pasig / Pateros / Other
+- **BGC**: 全域が無料集配。Barangay不要
+- **Taguig**: Barangay必須。無料: West Rembo / East Rembo / Cembo / South Cembo / Pitogo / Pembo /
+  Comembo / Rizal / Fort Bonifacio / Post Proper Northside / Post Proper Southside
+- **Makati**: Barangay必須。無料: Guadalupe Nuevo / Guadalupe Viejo / Pinagkaisahan / Poblacion /
+  Bel-Air / Urdaneta / Forbes Park / Dasmariñas
+- **Mandaluyong**: Barangay必須。無料リストは従来どおり: Barangka Ilaya / Barangka Itaas /
   Barangka Drive / Malamig / Buayang Bato / Highway Hills
-- **Pasig**: Barangayドロップダウン(必須)が表示される。選択肢: Kapitolyo / Pineda / Bagong Ilog /
+- **Pasig**: Barangay必須。無料リストは従来どおり: Kapitolyo / Pineda / Bagong Ilog /
   Buting / Sumilang / Santa Rosa / Oranbo
-- **Other**: フォームの続き(Loads以降、T&C、送信ボタンまで)を丸ごと非表示 + `disabled` にし
-  (`disabled`属性を付与するため、隠れた必須項目が誤送信されることもない)、以下を表示:
-  - "We may be able to service your area! Please contact us via chat so we can check availability."
-  - (TL併記)"Maaari kaming makapagbigay ng serbisyo sa inyong lugar! ..."
-  - 「Chat with us on Facebook」ボタン → `SHOP_FB_PAGE_URL`(`index.html`内の定数、要デプロイ前設定)
+- **Pateros**: Barangay必須。無料: Aguho / Poblacion / San Pedro / Martires del 96 /
+  Santo Rosario-Kanluran / Santo Rosario-Silangan / Tabacalera / Magtanggol
+- 各 Barangay ドロップダウンに **Other barangay (outside free area)** を置く
+- **Other** 市、または無料リスト外の Barangay: フォームは継続利用可。Laundry+ の無料集配は選べず、
+  集配は Lalamove（実費）。案内文: "This address is outside the free pickup and delivery area.
+  Pickup and delivery will be via Lalamove at the actual rate."
 - Barangayフィールドはフェードイン表示(`max-height`+`opacity`トランジション)
 - UI順序: Address → City → Barangay(条件付き)→ Facebook Profile URL(全幅)→ Best Way to Contact You
 
@@ -97,39 +102,37 @@ per-load課金(§5のスピード料金、アドオンのBleach等)はこのload
 - **₱240 / 5kgロード**。5kgを超えるごとに新しいロード(= `ceil(kg / 5) × 240`)。
 - 例: 6kg = 2ロード = ₱480、12kg = 3ロード = ₱720。load数 = `ceil(kg / 5)`。
 
-### §3.3 Single Services — 7kgロード方式(§3.1と同一構造)
+### §3.3 Single Services
 
-§3.1と同じ式で、base / excess_rate のみサービスごとに異なる:
+Wash Only / Dry Only: **₱150 per load up to 7kg**. From 7kg to 9kg, add **₱30 per started kg** (8.9kg = ₱210, one load). Above 9kg becomes an additional load (9.5kg = ₱300, two loads).
 
-| サービス | base(7kgまで) | excess_rate(超過/kg・切り上げ) |
-|---|---|---|
-| Wash Only | ₱150 | +₱30/kg |
-| Dry Only | ₱150 | +₱30/kg |
-| Fold Only | ₱80 | +₱15/kg |
+Fold Only: **₱80 per load, up to 7kg per load**. Over 7kg is an additional load (8.8kg = 2 loads = ₱160). No per-kg surcharge.
 
 ```
-loads     = ceil(weight / 7)
-baseLoads = floor(weight / 7)
-total     = max(base, min(baseLoads * base + ceil(weight - baseLoads * 7) * excess_rate, loads * base))
+loads = ceil(weight / 7)
+total = loads * 80
 ```
 
-load数 = `ceil(kg / 9)`(最低1)、最低料金は各サービスの base(Wash/Dry ₱150・Fold ₱80)。入力上限36kg。
+Wash/Dry load数 = `ceil(kg / 9)`(最低1)。Fold Only load数 = `ceil(kg / 7)`。入力上限36kg。
 
 検証用テストケース:
 
 | kg | Wash/Dry Only | Fold Only |
 |---|---|---|
-| 7 | ₱150 | ₱80 |
-| 7.5 | ₱180 | ₱95 |
-| 13 | ₱300(2ロードで頭打ち) | ₱160(同) |
+| 7 | ₱150 (1 load) | ₱80 (1 load) |
+| 7.5 | ₱180 (1 load) | ₱160 (2 loads) |
+| 8.8 | — | ₱160 (2 loads) |
+| 8.9 | ₱210 (1 load) | ₱160 (2 loads) |
+| 9.5 | ₱300 (2 loads) | ₱160 (2 loads) |
+| 13 | ₱300 (2 loads) | ₱160 (2 loads) |
 
 ### §3.4 Wash + Dry + Press / Press Only
 
-- Wash + Dry + Press: **₱210/kg**(48–72時間仕上げ)
+- Wash + Dry + Press: **₱210/kg**(72時間仕上げ)
 - Press Only(per kg): **₱155/kg**
 - **kg単価の端数はkgを切り上げて計算**(§3.1と同じルール。例: 1.5kg → 2kg × 155 = ₱310)
 - 枚数単価: Tops ₱40 / Bottoms ₱55 / Simple Dress ₱80 / Long Dress ₱105 / Jacket ₱105 /
-  Hanger w/ Dust Bag ₱20(整数枚)
+  Hanger w/ Dust Bag ₱25(整数枚)
 
 ## §4 Bango / Separate Laundry Preference / Add-ons
 
@@ -144,9 +147,8 @@ load数 = `ceil(kg / 9)`(最低1)、最低料金は各サービスの base(Wash/
   - **追加ロードの単価は「注文したサービスのロード単価」**。注文内の
     ロード課金行のうち**最も高いbase**を使う(Assorted ₱240 / Wash・Dry Only ₱150 / Fold Only ₱80)。
     Press系のみの注文には複製すべき洗濯機ロードが無いため、洗い分けの追加料金は**₱0**。
-  - **追加ロードはスピード料金・アドオンのper-load計算には含めない**(それらは実際に持ち込まれた
-    重量ベースのロード数で計算する)。
-    例: Assorted 7kg + Whites & Colored + 24 Hours = 240 + 240 + 70 = **₱550**
+  - **スピード料金は洗い分けの追加ロードも含めて課金する**。アドオンのper-load計算は従来どおり持ち込み重量ベース。
+    例: Assorted 7kg + Whites & Colored + Rush = 240 + 240 + 150×2 = **₱780**
   - 合計欄には「Separation (N extra loads)」の行が出る
   - Whites & Colored は「⭐ (Our Recommendation)」表記+カードを黄色系にハイライト(おすすめ)
   - Mixed の補足: "Assorted loads may include UP TO 2KG of towels, jeans, or bedding."
@@ -206,7 +208,7 @@ load数 = `ceil(kg / 9)`(最低1)、最低料金は各サービスの base(Wash/
 | superrush | Super Rush (5hrs) | +₱200/load | 集荷日以降 **かつ 集荷日時+5時間以降** |
 
 - per-load料金は**全行のload数合計**に掛ける。
-  load数: Assorted・Wash Only・Dry Only・Fold Only = `ceil(kg/9)`(最低1、§3.1・§3.3)、
+  load数: Assorted は重量表（<=9kg=1、9.1–17=2、17.1–24=3、24.1–35=4）。Wash Only・Dry Only = `ceil(kg/9)`(最低1)。Fold Only = `ceil(kg/7)`。洗い分け・追加バッグのロードも per-load のスピード料金とアドオンに含める。
   Blankets = `ceil(kg/5)`(§3.2)、kg/枚数単価サービス = 1。
   例: Assorted 9.5kg = 2ロード → 24 Hours は +₱140。8.5kg = 1ロード → +₱70。
 - Standard / 24 Hours のデリバリーは指定日数後の日付から**全スロットを自由選択**(§6の絞り込みなし)。
@@ -219,62 +221,19 @@ load数 = `ceil(kg / 9)`(最低1)、最低料金は各サービスの base(Wash/
 ## §6 集配スケジュール
 
 - 日付は英語表記のプルダウン(当日から14日先まで)。
-- **時間スロットは曜日で異なる**:
-  - **平日(8AM–9PM・8枠)**: 8:00–9:00 AM / 9:00–10:30 AM / 11:00–12:30 PM / 1:00–2:30 PM /
-    3:00–4:30 PM / 5:00–6:30 PM / 7:00–8:30 PM / **8:30–9:00 PM(最終・⚠️Limited)**。
-    内部値: 08:00 / 09:00 / 11:00 / 13:00 / 15:00 / 17:00 / 19:00 / 20:30
-  - **週末(土日・9AM–7PM・6枠)**: 9:00–10:30 AM / 11:00–12:30 PM / 1:00–2:30 PM / 3:00–4:30 PM /
-    5:00–6:30 PM / **6:30–7:00 PM(最終・⚠️Limited)**。内部値: 09:00 / 11:00 / 13:00 / 15:00 / 17:00 / 18:30
-  - 週末は営業時間外(8AM台・7PM以降)のスロットを非表示。
-  - 各曜日の最終スロットはライダーの稼働終了時刻に近いため、意図的に **⚠️ (Limited) バッジ**を
-    フォーム・管理画面の両方に表示する(選択・予約自体は可能)。
+- **時間スロットは毎日同じ5枠**（内部値 09:00 / 11:00 / 13:00 / 15:00 / 17:00）:
+  - Slot 1 9:00–10:30 AM / Slot 2 11:00–12:30 PM / Slot 3 1:00–2:30 PM /
+    Slot 4 3:00–4:30 PM / Slot 5 5:00–6:30 PM
+  - 各枠の上限は **5件**（`SLOT_CAP`）。
+  - 通常顧客は土曜の Laundry+ 集配を選べない。土曜は Lalamove、または日曜以降。
 - 当日スロットは現在時刻+1時間以降のみ表示。
-- **スロット上限 = そのスロットのライダー人数 × そのスロットの「1ライダーあたりの枠数」**。
-  1ライダーあたりの枠数は通常 **4** だが、**スロットごとに個別設定**できる
-  (`gas/Code.gs` の `SLOTS_PER_RIDER_BY_SLOT`)。現在の例外は **8:30–9:00 PM = 2**
-  (30分枠のため、1ライダーで4件は現実的でない)。
-  **ライダー人数もタイムスロットごとに個別設定**でき、デフォルトは以下:
+- Lalamove は「Laundry+ books it」（顧客負担・スロットに従う）と「I'll book it myself」（5AM–11PM）の2択。顧客手配の記録文言は `Via Lalamove (customer-arranged)`。Laundry+手配は `Via Lalamove (Laundry+ booked)`。
 
-  | 曜日 | タイムスロット | ライダー数 | 1ライダーあたり | 上限枠 |
-  |---|---|---|---|---|
-  | 月〜金 | 8:00–9:00 / 9:00–10:30 / 7:00–8:30 PM | 1 | 4 | 4 |
-  | 月〜金 | **8:30–9:00 PM(30分枠)** | 1 | **2** | **2** |
-  | 月〜金 | 上記以外 | 2 | 4 | 8 |
-  | **土・日** | **全スロット** | — (無関係) | — | **4(固定)** |
-
-  管理画面でライダー数を変更した場合も、8:30–9:00 PM は **ライダー数 × 2** で計算される
-  (例: 2人 → 上限4)。`SlotRiders` シートの D列(Capacity)にもこの計算結果が書き込まれる。
-- **土日は一律4枠固定**(`WEEKEND_SLOT_CAP`)。土曜・日曜は上のライダー数計算を一切使わず、
-  **全スロットの上限が4**になる。週末最終の 6:30–7:00 PM(30分枠)も **4**。
-  管理画面でライダー数を変えても土日の上限は動かず、`SlotRiders` シートの D列にも **4** が記録される。
-  手動調整(+1 / −1・数値入力)と日単位の Slot Capacity Override は土日でも有効
-  (Override は「管理者が明示的に数値を入れる操作」なので固定値より優先される)。
-  管理画面の土日表示には「Weekend: 4 slots (fixed)」の注記が出る。
-  今後スロットごとの枠数を変えたい場合は `SLOTS_PER_RIDER_BY_SLOT` に1行足すだけでよい。
-  > **注**: 週末最終の 6:30–7:00 PM(18:30)も30分枠だが、今回の指示が 8:30–9:00 PM のみ
-  > だったため **4のまま**にしてある。揃える場合は `SLOTS_PER_RIDER_BY_SLOT` に `"18:30": 2` を追加。
-
-  保存先は **`SlotRiders` シート**(Date / Time Slot / Riders / Capacity / Updated At)。
-  設定が無い日付・スロットは上記デフォルトにフォールバックする。
-  > **注**: 指示票では `RiderSchedule` シートに保存するとあったが、同シートは
-  > **ライダーの日次出勤(誰が出勤か)**を保持しており自動アサイン機能が使用中のため、
-  > 構造を変えると既存データが壊れる。per-slot容量は別シート `SlotRiders` に分離した。
-
-  優先順位(平日): ①該当(日付, スロット)のライダー数設定 × そのスロットの1ライダーあたり枠数 →
-  ②日単位の Slot Capacity Override → ③スロット既定のライダー数 × そのスロットの1ライダーあたり枠数。
-  優先順位(土日): ①日単位の Slot Capacity Override → ②`WEEKEND_SLOT_CAP`(=4)。ライダー数は見ない。
-  (①が入ったことで、従来の「日単位のライダー人数」は容量計算に使われなくなった —
-  全スロットに一律適用されてしまうのが今回直した問題そのもののため)
-  ライダー人数を変えるとその日の全スロット上限が連動。GASの **Riders シート**
-  (Date / Count / Updated At)に日付ごとの人数と更新日時を保存し、未設定の日は DEFAULT_RIDERS(=2)。
+  ライダー人数は `SlotRiders` シートに残るが、上限計算には使わない。日単位の Slot Capacity Override がある場合のみその値を使い、なければ各枠 5。
   予約数(集荷+配達、CANCELLED除外)がそのスロットの上限以上、または管理画面でBLOCKされたスロットは
   「FULL」表示で選択不可(フォームは `?action=slots` の `caps` を読むだけなので自動追従する)。
-- ライダー人数は **admin.html の Rider Management パネル**で日付ごとに設定(1/2)。フォームは
-  `?action=slots` の `caps`(= 人数×1ライダーあたり枠数、または下記の手動上書き値)を読むだけなので、
-  変更に自動追従(フォーム側の改修不要)。
 - **Slot Capacity Override**: 日単位で全スロットの上限を手動で上書きできる
   (admin.html の Rider Management パネル内)。`Riders` シートの4列目(Capacity Override)に保存。
-  per-slotのライダー数設定があるスロットではそちらが優先される。
 
 ### §6.1 デリバリー時刻の下限(仕上がり時間ルール)
 
